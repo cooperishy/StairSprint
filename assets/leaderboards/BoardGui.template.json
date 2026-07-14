@@ -1,0 +1,67 @@
+{
+  "className": "SurfaceGui",
+  "properties": {
+    "Face": "Front",
+    "SizingMode": "PixelsPerStud",
+    "PixelsPerStud": 45,
+    "LightInfluence": 0
+  },
+  "children": [
+    {
+      "name": "Background",
+      "className": "Frame",
+      "properties": {
+        "Size": { "UDim2": [[1, 0], [1, 0]] },
+        "BackgroundColor3": [0.078, 0.082, 0.118],
+        "BackgroundTransparency": 0.02,
+        "BorderSizePixel": 0
+      },
+      "children": [
+        {
+          "name": "Title",
+          "className": "TextLabel",
+          "properties": {
+            "Position": { "UDim2": [[0, 0], [0.015, 0]] },
+            "Size": { "UDim2": [[1, 0], [0.15, 0]] },
+            "BackgroundTransparency": 1,
+            "Font": "FredokaOne",
+            "TextScaled": true,
+            "TextColor3": __ACCENT__,
+            "Text": "__TITLE__"
+          }
+        },
+        {
+          "name": "Underline",
+          "className": "Frame",
+          "properties": {
+            "AnchorPoint": [0.5, 0],
+            "Position": { "UDim2": [[0.5, 0], [0.175, 0]] },
+            "Size": { "UDim2": [[0.55, 0], [0.012, 0]] },
+            "BackgroundColor3": __ACCENT__,
+            "BorderSizePixel": 0
+          }
+        },
+        {
+          "name": "Rows",
+          "className": "Frame",
+          "properties": {
+            "Position": { "UDim2": [[0.04, 0], [0.22, 0]] },
+            "Size": { "UDim2": [[0.92, 0], [0.75, 0]] },
+            "BackgroundTransparency": 1
+          },
+          "children": [
+            {
+              "name": "Layout",
+              "className": "UIListLayout",
+              "properties": {
+                "Padding": { "UDim": [0.014, 0] },
+                "SortOrder": "LayoutOrder"
+              }
+            },
+            __ROWS__
+          ]
+        }
+      ]
+    }
+  ]
+}

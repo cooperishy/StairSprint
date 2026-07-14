@@ -1,0 +1,431 @@
+{
+  "className": "SurfaceGui",
+  "properties": {
+    "Face": "Front",
+    "SizingMode": "PixelsPerStud",
+    "PixelsPerStud": 45,
+    "LightInfluence": 0
+  },
+  "children": [
+    {
+      "name": "Background",
+      "className": "Frame",
+      "properties": {
+        "Size": { "UDim2": [[1, 0], [1, 0]] },
+        "BackgroundColor3": [0.078, 0.082, 0.118],
+        "BackgroundTransparency": 0.02,
+        "BorderSizePixel": 0
+      },
+      "children": [
+        {
+          "name": "Title",
+          "className": "TextLabel",
+          "properties": {
+            "Position": { "UDim2": [[0, 0], [0.015, 0]] },
+            "Size": { "UDim2": [[1, 0], [0.15, 0]] },
+            "BackgroundTransparency": 1,
+            "Font": "FredokaOne",
+            "TextScaled": true,
+            "TextColor3": [1, 0.667, 0.235],
+            "Text": "🪙 MOST COINS"
+          }
+        },
+        {
+          "name": "Underline",
+          "className": "Frame",
+          "properties": {
+            "AnchorPoint": [0.5, 0],
+            "Position": { "UDim2": [[0.5, 0], [0.175, 0]] },
+            "Size": { "UDim2": [[0.55, 0], [0.012, 0]] },
+            "BackgroundColor3": [1, 0.667, 0.235],
+            "BorderSizePixel": 0
+          }
+        },
+        {
+          "name": "Rows",
+          "className": "Frame",
+          "properties": {
+            "Position": { "UDim2": [[0.04, 0], [0.22, 0]] },
+            "Size": { "UDim2": [[0.92, 0], [0.75, 0]] },
+            "BackgroundTransparency": 1
+          },
+          "children": [
+            {
+              "name": "Layout",
+              "className": "UIListLayout",
+              "properties": {
+                "Padding": { "UDim": [0.014, 0] },
+                "SortOrder": "LayoutOrder"
+              }
+            },
+            {
+              "name": "Row1",
+              "className": "Frame",
+              "properties": {
+                "LayoutOrder": 1,
+                "Size": { "UDim2": [[1, 0], [0.185, 0]] },
+                "BackgroundColor3": [0.125, 0.133, 0.18],
+                "BackgroundTransparency": 0.25,
+                "BorderSizePixel": 0
+              },
+              "children": [
+                { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.2, 0] } } },
+                {
+                  "name": "Rank",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.01, 0], [0.1, 0]] },
+                    "Size": { "UDim2": [[0.09, 0], [0.8, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextColor3": [1, 0.843, 0],
+                    "Text": "1"
+                  }
+                },
+                {
+                  "name": "Avatar",
+                  "className": "ImageLabel",
+                  "properties": {
+                    "AnchorPoint": [0, 0.5],
+                    "Position": { "UDim2": [[0.115, 0], [0.5, 0]] },
+                    "Size": { "UDim2": [[0, 0], [0.82, 0]] },
+                    "BackgroundColor3": [0.176, 0.184, 0.235],
+                    "BackgroundTransparency": 0.3,
+                    "BorderSizePixel": 0,
+                    "Image": ""
+                  },
+                  "children": [
+                    { "name": "Ratio", "className": "UIAspectRatioConstraint", "properties": { "AspectRatio": 1, "DominantAxis": "Height" } },
+                    { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.25, 0] } } }
+                  ]
+                },
+                {
+                  "name": "PlayerName",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.26, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.46, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "TextXAlignment": "Left",
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "---"
+                  }
+                },
+                {
+                  "name": "Value",
+                  "className": "TextLabel",
+                  "properties": {
+                    "AnchorPoint": [1, 0],
+                    "Position": { "UDim2": [[0.98, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.24, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextXAlignment": "Right",
+                    "TextColor3": [1, 0.667, 0.235],
+                    "Text": ""
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Row2",
+              "className": "Frame",
+              "properties": {
+                "LayoutOrder": 2,
+                "Size": { "UDim2": [[1, 0], [0.185, 0]] },
+                "BackgroundColor3": [0.125, 0.133, 0.18],
+                "BackgroundTransparency": 0.25,
+                "BorderSizePixel": 0
+              },
+              "children": [
+                { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.2, 0] } } },
+                {
+                  "name": "Rank",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.01, 0], [0.1, 0]] },
+                    "Size": { "UDim2": [[0.09, 0], [0.8, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextColor3": [0.824, 0.824, 0.863],
+                    "Text": "2"
+                  }
+                },
+                {
+                  "name": "Avatar",
+                  "className": "ImageLabel",
+                  "properties": {
+                    "AnchorPoint": [0, 0.5],
+                    "Position": { "UDim2": [[0.115, 0], [0.5, 0]] },
+                    "Size": { "UDim2": [[0, 0], [0.82, 0]] },
+                    "BackgroundColor3": [0.176, 0.184, 0.235],
+                    "BackgroundTransparency": 0.3,
+                    "BorderSizePixel": 0,
+                    "Image": ""
+                  },
+                  "children": [
+                    { "name": "Ratio", "className": "UIAspectRatioConstraint", "properties": { "AspectRatio": 1, "DominantAxis": "Height" } },
+                    { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.25, 0] } } }
+                  ]
+                },
+                {
+                  "name": "PlayerName",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.26, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.46, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "TextXAlignment": "Left",
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "---"
+                  }
+                },
+                {
+                  "name": "Value",
+                  "className": "TextLabel",
+                  "properties": {
+                    "AnchorPoint": [1, 0],
+                    "Position": { "UDim2": [[0.98, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.24, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextXAlignment": "Right",
+                    "TextColor3": [1, 0.667, 0.235],
+                    "Text": ""
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Row3",
+              "className": "Frame",
+              "properties": {
+                "LayoutOrder": 3,
+                "Size": { "UDim2": [[1, 0], [0.185, 0]] },
+                "BackgroundColor3": [0.125, 0.133, 0.18],
+                "BackgroundTransparency": 0.25,
+                "BorderSizePixel": 0
+              },
+              "children": [
+                { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.2, 0] } } },
+                {
+                  "name": "Rank",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.01, 0], [0.1, 0]] },
+                    "Size": { "UDim2": [[0.09, 0], [0.8, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextColor3": [0.804, 0.498, 0.196],
+                    "Text": "3"
+                  }
+                },
+                {
+                  "name": "Avatar",
+                  "className": "ImageLabel",
+                  "properties": {
+                    "AnchorPoint": [0, 0.5],
+                    "Position": { "UDim2": [[0.115, 0], [0.5, 0]] },
+                    "Size": { "UDim2": [[0, 0], [0.82, 0]] },
+                    "BackgroundColor3": [0.176, 0.184, 0.235],
+                    "BackgroundTransparency": 0.3,
+                    "BorderSizePixel": 0,
+                    "Image": ""
+                  },
+                  "children": [
+                    { "name": "Ratio", "className": "UIAspectRatioConstraint", "properties": { "AspectRatio": 1, "DominantAxis": "Height" } },
+                    { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.25, 0] } } }
+                  ]
+                },
+                {
+                  "name": "PlayerName",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.26, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.46, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "TextXAlignment": "Left",
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "---"
+                  }
+                },
+                {
+                  "name": "Value",
+                  "className": "TextLabel",
+                  "properties": {
+                    "AnchorPoint": [1, 0],
+                    "Position": { "UDim2": [[0.98, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.24, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextXAlignment": "Right",
+                    "TextColor3": [1, 0.667, 0.235],
+                    "Text": ""
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Row4",
+              "className": "Frame",
+              "properties": {
+                "LayoutOrder": 4,
+                "Size": { "UDim2": [[1, 0], [0.185, 0]] },
+                "BackgroundColor3": [0.125, 0.133, 0.18],
+                "BackgroundTransparency": 0.25,
+                "BorderSizePixel": 0
+              },
+              "children": [
+                { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.2, 0] } } },
+                {
+                  "name": "Rank",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.01, 0], [0.1, 0]] },
+                    "Size": { "UDim2": [[0.09, 0], [0.8, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "4"
+                  }
+                },
+                {
+                  "name": "Avatar",
+                  "className": "ImageLabel",
+                  "properties": {
+                    "AnchorPoint": [0, 0.5],
+                    "Position": { "UDim2": [[0.115, 0], [0.5, 0]] },
+                    "Size": { "UDim2": [[0, 0], [0.82, 0]] },
+                    "BackgroundColor3": [0.176, 0.184, 0.235],
+                    "BackgroundTransparency": 0.3,
+                    "BorderSizePixel": 0,
+                    "Image": ""
+                  },
+                  "children": [
+                    { "name": "Ratio", "className": "UIAspectRatioConstraint", "properties": { "AspectRatio": 1, "DominantAxis": "Height" } },
+                    { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.25, 0] } } }
+                  ]
+                },
+                {
+                  "name": "PlayerName",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.26, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.46, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "TextXAlignment": "Left",
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "---"
+                  }
+                },
+                {
+                  "name": "Value",
+                  "className": "TextLabel",
+                  "properties": {
+                    "AnchorPoint": [1, 0],
+                    "Position": { "UDim2": [[0.98, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.24, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextXAlignment": "Right",
+                    "TextColor3": [1, 0.667, 0.235],
+                    "Text": ""
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Row5",
+              "className": "Frame",
+              "properties": {
+                "LayoutOrder": 5,
+                "Size": { "UDim2": [[1, 0], [0.185, 0]] },
+                "BackgroundColor3": [0.125, 0.133, 0.18],
+                "BackgroundTransparency": 0.25,
+                "BorderSizePixel": 0
+              },
+              "children": [
+                { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.2, 0] } } },
+                {
+                  "name": "Rank",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.01, 0], [0.1, 0]] },
+                    "Size": { "UDim2": [[0.09, 0], [0.8, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "5"
+                  }
+                },
+                {
+                  "name": "Avatar",
+                  "className": "ImageLabel",
+                  "properties": {
+                    "AnchorPoint": [0, 0.5],
+                    "Position": { "UDim2": [[0.115, 0], [0.5, 0]] },
+                    "Size": { "UDim2": [[0, 0], [0.82, 0]] },
+                    "BackgroundColor3": [0.176, 0.184, 0.235],
+                    "BackgroundTransparency": 0.3,
+                    "BorderSizePixel": 0,
+                    "Image": ""
+                  },
+                  "children": [
+                    { "name": "Ratio", "className": "UIAspectRatioConstraint", "properties": { "AspectRatio": 1, "DominantAxis": "Height" } },
+                    { "name": "Corner", "className": "UICorner", "properties": { "CornerRadius": { "UDim": [0.25, 0] } } }
+                  ]
+                },
+                {
+                  "name": "PlayerName",
+                  "className": "TextLabel",
+                  "properties": {
+                    "Position": { "UDim2": [[0.26, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.46, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "TextXAlignment": "Left",
+                    "TextColor3": [0.882, 0.882, 0.91],
+                    "Text": "---"
+                  }
+                },
+                {
+                  "name": "Value",
+                  "className": "TextLabel",
+                  "properties": {
+                    "AnchorPoint": [1, 0],
+                    "Position": { "UDim2": [[0.98, 0], [0.12, 0]] },
+                    "Size": { "UDim2": [[0.24, 0], [0.76, 0]] },
+                    "BackgroundTransparency": 1,
+                    "Font": "FredokaOne",
+                    "TextScaled": true,
+                    "TextXAlignment": "Right",
+                    "TextColor3": [1, 0.667, 0.235],
+                    "Text": ""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

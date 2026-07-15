@@ -45,8 +45,8 @@ local RagdollService = {}
 
 -- How far below the most recently touched step counts as "off the course".
 -- Adjacent flights sit ~10-20 studs apart vertically, so 24 clears any
--- survivable on-course drop; the staircase floats 50+ studs over RaceFloor
--- for most of the climb, leaving plenty of air for the poll to catch.
+-- survivable on-course drop; the staircase floats high over the ground for
+-- most of the climb, leaving plenty of air for the poll to catch.
 local FALL_DROP_STUDS = 24
 -- Minimum downward speed - a jump's descent peaks well under this; a real
 -- free fall passes it inside a fifth of a second.

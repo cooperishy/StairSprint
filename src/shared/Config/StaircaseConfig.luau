@@ -35,8 +35,8 @@ return {
 
 	-- If a candidate turn would let the next flight end further than this
 	-- from the course origin (horizontally), the generator turns the other
-	-- way instead. Keeps the whole course above the 500x500 RaceFloor so
-	-- falling players land on it rather than the void.
+	-- way instead. Keeps the whole course compact above the race platform
+	-- area instead of wandering off over the void.
 	MAX_DISTANCE_FROM_START = 180,
 
 	LANDING_SIDE_START = 16, -- landings are square; they narrow with height too (scaled up with the wider steps)

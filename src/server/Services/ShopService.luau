@@ -1,9 +1,12 @@
 --[[
 	ShopService
 
-	The cosmetics backend. Direct purchasing is GONE (cosmetics drop from
-	Lucky Rolls - LuckyRollService - or come from gamepasses/admin grants);
-	this service owns the two things that remain per-cosmetic:
+	The cosmetics backend. Catalog-wide direct purchasing is GONE (cosmetics
+	drop from Lucky Rolls - LuckyRollService - or come from gamepasses/admin
+	grants). The one narrow exception is the PurchaseWithCoins remote below:
+	items that explicitly declare a CoinPrice in ShopConfig (currently just
+	the Basic Slap Hand troll item) can be bought directly with coins.
+	Beyond that, this service owns the two things that remain per-cosmetic:
 
 	1. Equipping, over the ShopEquip RemoteFunction (a toggle: equipping the
 	   already-equipped item unequips it; one item per Category). Mutates the
@@ -566,6 +569,38 @@ local function onEquip(player: Player, itemId: string): (boolean, string)
 	return true, "Equipped " .. item.Name
 end
 
+-- Direct coin purchase, ONLY for items that declare a CoinPrice in
+-- ShopConfig (currently just the Basic Slap Hand). This is deliberately NOT
+-- a return of the old catalog-wide ShopPurchase remote: cosmetics without a
+-- CoinPrice stay roll/gamepass/admin-only, and this handler refuses them.
+local function onPurchaseWithCoins(player: Player, itemId: any): (boolean, string)
+	if type(itemId) ~= "string" then
+		return false, "Bad request"
+	end
+	local item = findItem(itemId)
+	if not item or type(item.CoinPrice) ~= "number" or item.CoinPrice <= 0 then
+		return false, "That item can't be bought with coins"
+	end
+
+	local data = PlayerDataService.Get(player)
+	if not data then
+		return false, "Data not loaded yet"
+	end
+	if isOwned(data, itemId) then
+		return false, "Already owned"
+	end
+	if data.Coins < item.CoinPrice then
+		return false, ("Not enough coins - %s costs %d coins"):format(item.Name, item.CoinPrice)
+	end
+
+	PlayerDataService.AddCoins(player, -item.CoinPrice) -- fires the data sync
+	table.insert(data.Purchases, item.Id)
+	PlayerDataService.Sync(player)
+	print(("[ShopService] %s bought %s for %d coins"):format(player.Name, item.Id, item.CoinPrice))
+
+	return true, ("Unlocked %s!"):format(item.Name)
+end
+
 -- // Public API (Admin Panel cosmetic management goes through these so the
 -- // world visuals refresh without a full respawn)
 
@@ -579,6 +614,7 @@ end
 
 function ShopService.Init()
 	equipFunction.OnServerInvoke = onEquip
+	Remotes.GetFunction("PurchaseWithCoins").OnServerInvoke = onPurchaseWithCoins
 
 	-- The cosmetic appliers look parts up with FindFirstChild, so wait for
 	-- the rig to actually be assembled before applying - otherwise a spawn

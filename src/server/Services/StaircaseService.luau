@@ -10,8 +10,8 @@
 	the next; no connectors, no shortcut platforms), joined by larger landing
 	platforms wherever the path turns. Turns are biased back toward the
 	course origin whenever the next flight would drift past
-	MAX_DISTANCE_FROM_START, which keeps the whole course above the 500x500
-	RaceFloor so falling players land on it instead of the void.
+	MAX_DISTANCE_FROM_START, which keeps the whole course compact above the
+	race platform area instead of wandering off over the void.
 
 	Landings are deliberately named "Landing<n>", NOT "Step<n>":
 	RNGEventService targets parts named "Step*" for its stair-affecting

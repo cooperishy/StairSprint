@@ -27,7 +27,9 @@ local services = {
 	-- handler fulfills Premium Rolls through it.
 	{ Name = "LuckyRollService", Module = require(Services:WaitForChild("LuckyRollService")) },
 	{ Name = "GamepassService", Module = require(Services:WaitForChild("GamepassService")) },
-	{ Name = "LobbyService", Module = require(Services:WaitForChild("LobbyService")) },
+	-- SlapHandService after ShopService/PlayerDataService: it reads the same
+	-- owned/equipped cosmetic data to hand out race-scoped slap tools.
+	{ Name = "SlapHandService", Module = require(Services:WaitForChild("SlapHandService")) },
 	{ Name = "RobuxShopService", Module = require(Services:WaitForChild("RobuxShopService")) },
 	{ Name = "DailyRewardService", Module = require(Services:WaitForChild("DailyRewardService")) },
 	{ Name = "AdminService", Module = require(Services:WaitForChild("AdminService")) },

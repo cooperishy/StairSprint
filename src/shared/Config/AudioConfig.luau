@@ -96,6 +96,12 @@ return {
 		ToxicBubbles = { AssetId = 9112752570, Volume = 0.4, Looped = true }, -- "Bubbles Dribble Small Bloops 1 (SFX)" (ProSoundEffects, 14s loop)
 
 		-- Phase 2 events (sourced via the same toolbox API pass)
+		-- Slap Hands (SlapHandService; positional, replicate to nearby racers)
+		SlapSwing = { AssetId = 9120972444, Volume = 0.45 }, -- "Wood Whoosh Slicing Air Quick Swings 1 (SFX)" (ProSoundEffects, 1s) - quick air whoosh on every swing
+		SlapImpact = { AssetId = 9114771792, Volume = 0.6 }, -- "Hand Slap Claps 3 (SFX)" (ProSoundEffects, 1s) - the classic open-palm slap, all three hands
+		SlapImpactGold = { AssetId = 4612374495, Volume = 0.3 }, -- "bling_diamond_pickup_3" (thienbao2109, 2s) - subtle metallic bling layered under the Gold hand's slap
+		SlapImpactRainbow = { AssetId = 3199238931, Volume = 0.3 }, -- "Pick_up_gem" (thienbao2109, 2s) - short magical chime layered under the Rainbow hand's slap
+
 		WindLoop = { AssetId = 9125742262, Volume = 0.3, Looped = true }, -- "Plasma Trails Constant Airy Whooshing Windy (SFX)" (ProSoundEffects, 33s) - ambient roar on each racer during Wind Gusts
 		TornadoRoar = { AssetId = 9125443744, Volume = 0.6, Looped = true }, -- "Clouds Swirl Swirling Steamy Rumble Churning (SFX)" (ProSoundEffects, 36s)
 		EarthquakeRumble = { AssetId = 9112775181, Volume = 0.6, Looped = true }, -- "Earthquake Rumble 2 (SFX)" (ProSoundEffects, 49s)

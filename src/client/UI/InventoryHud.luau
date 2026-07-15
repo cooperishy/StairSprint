@@ -11,6 +11,12 @@
 	fresh purchase appears here the moment the data syncs. A friendly empty
 	state points new players at the shop. Opened from the sidebar;
 	InventoryController drives it; no remotes or game logic in here.
+
+	Exception: the TROLL tab (Slap Hands) doubles as their shop. Unowned
+	troll items stay VISIBLE in the "Buy" state - a gold price button for
+	the coin-priced Basic hand, a green R$ button for the gamepass ones -
+	and the controller decides what a click means. Items may also carry a
+	SubText (stat line) that replaces the category in the sub-label.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,7 +32,7 @@ local InventoryHud = {}
 
 local ACCENT = Color3.fromRGB(178, 122, 255) -- matches the sidebar's Inventory button
 
-type RowState = "Hidden" | "Owned" | "Equipped"
+type RowState = "Hidden" | "Owned" | "Equipped" | "Buy"
 
 local screenGui: ScreenGui
 local panel: Frame
@@ -42,10 +48,20 @@ local currentTab = "All"
 local function refreshVisibility()
 	local anyVisible = false
 	for itemId, row in pairs(itemRows) do
-		local owned = rowStates[itemId] ~= nil and rowStates[itemId] ~= "Hidden"
-		local inTab = currentTab == "All" or rowCategories[itemId] == currentTab
-		row.Visible = owned and inTab
-		if row.Visible then
+		local state = rowStates[itemId]
+		local visible
+		if state == "Buy" then
+			-- Purchasable-but-unowned rows show only on their own tab (the
+			-- TROLL tab doubles as the Slap Hand shop); the "All" tab and
+			-- its empty state stay owned-items-only.
+			visible = rowCategories[itemId] == currentTab
+		else
+			local owned = state ~= nil and state ~= "Hidden"
+			local inTab = currentTab == "All" or rowCategories[itemId] == currentTab
+			visible = owned and inTab
+		end
+		row.Visible = visible
+		if visible then
 			anyVisible = true
 		end
 	end
@@ -241,7 +257,7 @@ function InventoryHud.SetItems(items: { any }, onAction: (any) -> ())
 		categoryLabel.Text = ('<font color="#%s"><b>%s</b></font>  ·  %s'):format(
 			rarityInfo.Color:ToHex(),
 			rarityInfo.Label,
-			item.Category
+			item.SubText or item.Category
 		)
 		categoryLabel.Parent = row
 
@@ -267,9 +283,11 @@ function InventoryHud.SetItems(items: { any }, onAction: (any) -> ())
 	refreshVisibility()
 end
 
--- state: "Hidden" (not owned - row invisible), "Owned" (EQUIP), or
--- "Equipped" (EQUIPPED ✓; clicking unequips - the server toggles).
-function InventoryHud.UpdateItemState(itemId: string, state: RowState)
+-- state: "Hidden" (not owned - row invisible), "Owned" (EQUIP), "Equipped"
+-- (EQUIPPED ✓; clicking unequips - the server toggles), or "Buy" (unowned
+-- but PURCHASABLE - the row stays visible with a price button; buttonText
+-- is the price label, e.g. "💰 2,000" or "R$  BUY").
+function InventoryHud.UpdateItemState(itemId: string, state: RowState, buttonText: string?)
 	local row = itemRows[itemId]
 	if not row then
 		return
@@ -282,9 +300,19 @@ function InventoryHud.UpdateItemState(itemId: string, state: RowState)
 		if state == "Equipped" then
 			button.Text = "EQUIPPED ✓"
 			button.BackgroundColor3 = Theme.Colors.Success
+			button.TextColor3 = Color3.new(1, 1, 1)
+			button.Font = Theme.Fonts.Body
+		elseif state == "Buy" then
+			button.Text = buttonText or "BUY"
+			-- Gold price chip, dark-on-gold text (the game-wide accent rule).
+			button.BackgroundColor3 = Theme.Colors.Accent
+			button.TextColor3 = Theme.Colors.TextOnAccent
+			button.Font = Theme.Fonts.BodyOnAccent
 		else
 			button.Text = "EQUIP"
 			button.BackgroundColor3 = Theme.Colors.AccentBlue
+			button.TextColor3 = Color3.new(1, 1, 1)
+			button.Font = Theme.Fonts.Body
 		end
 	end
 	if stroke then

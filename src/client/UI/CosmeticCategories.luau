@@ -16,6 +16,10 @@ return {
 		{ Id = "VictoryEffect", Label = "VICTORY" },
 		{ Id = "Title", Label = "TITLES" },
 		{ Id = "NameColor", Label = "COLORS" },
+		-- Rollable = false: the Slap Hands are bought (coins/gamepass), never
+		-- rolled, so the Lucky Roll menu skips this tab (LuckyRollService's
+		-- pools exclude the items server-side too).
+		{ Id = "Troll", Label = "TROLL", Rollable = false },
 	},
 
 	ICONS = {
@@ -26,6 +30,7 @@ return {
 		VictoryEffect = "🎆",
 		Title = "🏷️",
 		NameColor = "🎨",
+		Troll = "✋",
 	},
 
 	-- Swatch gradient for items flagged Rainbow = true in ShopConfig (the

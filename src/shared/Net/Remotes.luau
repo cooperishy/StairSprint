@@ -49,11 +49,20 @@ local REMOTE_EVENT_NAMES = {
 	-- ProcessReceipt, so its roll result arrives over this event instead of
 	-- the LuckyRoll RemoteFunction's return value.
 	"LuckyRollResult", -- server -> client: (result: table) -- same shape as the LuckyRoll return
+
+	-- Slap Hands: fired to the swinging player when the server ACCEPTS a
+	-- swing, so the cooldown chip counts down from the true server value.
+	-- Purely visual - the cooldown itself is enforced server-side.
+	"SlapHandCooldown", -- server -> client: (itemId: string, cooldownSeconds: number)
 }
 
 local REMOTE_FUNCTION_NAMES = {
 	-- Cosmetics (equipping lives in the Inventory; acquisition is Lucky Rolls)
 	"ShopEquip", -- client -> server -> client: (itemId: string) -> (success: boolean, message: string)
+	-- Direct coin purchase, ONLY for items with a CoinPrice in ShopConfig
+	-- (currently just the Basic Slap Hand) - everything else stays
+	-- roll/gamepass/admin-only. Server-validated in ShopService.
+	"PurchaseWithCoins", -- client -> server -> client: (itemId: string) -> (success: boolean, message: string)
 	"LuckyRoll", -- client -> server -> client: (rollTypeId: string, category: string) -> (result: table) -- { Ok, ItemId?, Rarity?, IsDuplicate?, CoinsRefunded?, NeedsPurchase?, Error? }
 
 	-- Settings

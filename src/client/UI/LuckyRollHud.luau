@@ -58,10 +58,11 @@ local SETTLE_SECONDS = 0.45
 local DEBUG_REEL_ALIGNMENT = false
 
 -- Category tabs = the shared cosmetic tabs minus "All" (each category is
--- its own roll menu with its own pool).
+-- its own roll menu with its own pool) and minus non-rollable categories
+-- (the Troll tab's Slap Hands are bought, never rolled).
 local ROLL_TABS = {}
 for _, tab in ipairs(CosmeticCategories.TABS) do
-	if tab.Id ~= "All" then
+	if tab.Id ~= "All" and tab.Rollable ~= false then
 		table.insert(ROLL_TABS, tab)
 	end
 end

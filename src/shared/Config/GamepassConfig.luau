@@ -37,6 +37,15 @@ return {
 		-- stays "SpecialEffects" because ids are load-bearing lookup keys.
 		{ Id = "SpecialEffects", Name = "Rainbow Cosmetic Pack", GamepassId = 1906590853,
 			Benefits = "Permanently unlocks 6 exclusive Rainbow cosmetics: Trail, Aura, Name Color, Jump, Respawn & Victory effects - equip them from your 🎒 Inventory!" },
+		-- Slap Hand passes: each permanently grants its ExclusiveToPass item
+		-- in ShopConfig (slap_gold / slap_rainbow). GamepassId = 0 is a
+		-- PLACEHOLDER - create the passes in Creator Hub -> Monetization ->
+		-- Passes and paste the real numeric ids here; until then the buttons
+		-- show a friendly "coming soon".
+		{ Id = "GoldSlapHand", Name = "Gold Slap Hand", GamepassId = 0, -- TODO: paste real gamepass id
+			Benefits = "Permanently unlocks the Gold Slap Hand troll item: stronger knockback than Basic on a faster 12.5-second cooldown, handed to you every race. Equip it from your 🎒 Inventory!" },
+		{ Id = "RainbowSlapHand", Name = "Rainbow Slap Hand", GamepassId = 0, -- TODO: paste real gamepass id
+			Benefits = "Permanently unlocks the Rainbow Slap Hand: the strongest slap in the game on a blazing 5-second cooldown, handed to you every race. Equip it from your 🎒 Inventory!" },
 	},
 
 	OWNERSHIP_CACHE_SECONDS = 300, -- how long a per-player ownership check is cached before re-checking

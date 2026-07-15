@@ -74,8 +74,11 @@ local function isValidCategory(category: string): boolean
 	return false
 end
 
+-- Rollable = false covers items sold outside the roll system entirely (the
+-- Slap Hands: coin-priced or gamepass troll items) - without it a forged
+-- LuckyRoll("Basic", "Troll") invoke could roll a 2000-coin item for 100.
 local function isRollable(item): boolean
-	return item.ExclusiveToPass == nil and item.Rarity ~= "Exclusive"
+	return item.ExclusiveToPass == nil and item.Rarity ~= "Exclusive" and item.Rollable ~= false
 end
 
 -- Rollable items of one category, bucketed by rarity.

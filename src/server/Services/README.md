@@ -14,7 +14,7 @@ Server-side ModuleScripts. Each system gets exactly one Service:
 - `GamepassService` — checks and applies gamepass ownership/effects.
 - `RobuxShopService` — Developer Product receipts (idempotent granting) for coin packs / timed boosts / Premium Rolls.
 - `DailyRewardService` — one coin reward per 24h with a login streak.
-- `LobbyService` — static lobby decoration built once at boot.
+- `SlapHandService` — the Slap Hand troll items: race-scoped Tools built in code, server-authoritative slap validation (range/arc/line-of-sight/cooldown/spawn-protection), capped knockback.
 - `AdminService` — UserId-gated chat commands on both chat systems + the Admin Panel's server half (round/event/player/cosmetic management, global broadcasts).
 
 Convention: each Service is a ModuleScript exposing `Init()` (wire up state/remotes) and `Start()` (begin behavior). `init.server.luau` requires every Service once and calls `Init()` then `Start()` on each. Services should call each other through their public functions, not by reaching into each other's internals — this keeps them swappable and testable in isolation.

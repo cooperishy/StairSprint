@@ -13,6 +13,9 @@
 --   VictoryEffect - particle burst at the finish line when you win
 --   Title         - text under your name on the custom overhead tag
 --   NameColor     - color of your name on the custom overhead tag
+--   Troll         - Slap Hands: real race-scoped Tools (SlapHandService),
+--                   not a ShopService visual. Never rollable; see the
+--                   TROLL ITEMS section at the bottom.
 --
 -- Every item carries a Rarity (RarityConfig): Common/Rare/Epic/Legendary
 -- roll normally, Mythic rolls extremely rarely, Exclusive NEVER rolls
@@ -469,5 +472,35 @@ return {
 		{ Id = "respawn_rainbow", Name = "Rainbow Respawn", Category = "RespawnEffect", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
 		{ Id = "victory_rainbow", Name = "Rainbow Burst", Category = "VictoryEffect", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
 		{ Id = "name_rainbow", Name = "Rainbow Name", Category = "NameColor", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
+
+		-- =============================================================
+		-- TROLL ITEMS (Category "Troll") - the Slap Hands. NOT visual
+		-- cosmetics: the equipped one becomes a real race-scoped TOOL,
+		-- handed out by SlapHandService when a race starts and removed
+		-- when it ends. Combat stats (cooldown, knockback, hit range)
+		-- live in SlapHandConfig under the same Id.
+		--
+		-- Rollable = false: NEVER in any Lucky Roll pool. Acquisition is
+		--   slap_basic   - direct coin purchase (CoinPrice, the only item
+		--                  in the game with one - bought from the
+		--                  Inventory's TROLL tab over PurchaseWithCoins)
+		--   slap_gold    - the "GoldSlapHand" gamepass (GamepassConfig)
+		--   slap_rainbow - the "RainbowSlapHand" gamepass
+		-- SubText replaces the category line on their Inventory rows.
+		-- =============================================================
+		{ Id = "slap_basic", Name = "Basic Slap Hand", Category = "Troll", Rarity = "Epic", Rollable = false,
+			CoinPrice = 2000,
+			SubText = "Permanent · 20s cooldown · standard knockback",
+			Description = "Slap other racers off the staircase. Standard knockback with a 20-second cooldown. Available only during active matches.",
+			Color = Color3.fromRGB(245, 245, 248) },
+		{ Id = "slap_gold", Name = "Gold Slap Hand", Category = "Troll", Rarity = "Legendary", Rollable = false,
+			ExclusiveToPass = "GoldSlapHand",
+			SubText = "Permanent · 12.5s cooldown · stronger than Basic",
+			Description = "A stronger premium Slap Hand with increased knockback and a 12.5-second cooldown. Available only during active matches.",
+			Color = Color3.fromRGB(255, 200, 40) },
+		{ Id = "slap_rainbow", Name = "Rainbow Slap Hand", Category = "Troll", Rarity = "Mythic", Rollable = false, Rainbow = true,
+			ExclusiveToPass = "RainbowSlapHand",
+			SubText = "Permanent · 5s cooldown · strongest Slap Hand",
+			Description = "The ultimate Slap Hand. Maximum knockback with an extremely fast 5-second cooldown. Available only during active matches." },
 	},
 }

@@ -37,7 +37,7 @@ return {
 			Id = "Premium",
 			Name = "PREMIUM ROLL",
 			Tagline = "The best odds in the game. Nothing is guaranteed.",
-			ProductId = "premium_roll", -- DeveloperProductConfig entry (Robux)
+			ProductId = "3609937900", -- DeveloperProductConfig entry (Robux)
 			Weights = { Common = 16, Rare = 30, Epic = 30, Legendary = 17, Mythic = 7 },
 		},
 	},

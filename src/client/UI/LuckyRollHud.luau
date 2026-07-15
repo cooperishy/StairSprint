@@ -52,6 +52,11 @@ local RESULT_INDEX = 30 -- where the winning card sits (room to decelerate into 
 local SPIN_SECONDS = 3.3
 local SETTLE_SECONDS = 0.45
 
+-- Alignment verification hook (temporary): logs the awarded item vs the card
+-- the needle actually stopped over after the settle. Flip on while testing
+-- reel alignment in Studio; keep off in production.
+local DEBUG_REEL_ALIGNMENT = false
+
 -- Category tabs = the shared cosmetic tabs minus "All" (each category is
 -- its own roll menu with its own pool).
 local ROLL_TABS = {}
@@ -580,29 +585,39 @@ function LuckyRollHud.PlayRollAnimation(result: { [string]: any }, onRevealed: (
 	glowCorner.Parent = glow
 
 	task.spawn(function()
-		-- One frame so the fresh overlay's AbsoluteSize is actually computed
-		-- before the reel math reads it.
+		-- One frame so the freshly-parented overlay renders before the sweep
+		-- starts moving.
 		task.wait()
 		Sfx.Play("RollStart")
 
 		-- Strip travel: start with card 2-ish under the marker, land with the
 		-- winning card under it - offset by a random slice of a card so the
 		-- deceleration doesn't look machine-perfect, then settle to center.
-		local viewportCenter = reel.AbsoluteSize.X / 2
+		--
+		-- The strip is anchored to the reel's CENTER (Position X scale 0.5,
+		-- where the needle also sits) and the offset is pure strip-local
+		-- pixels: put card N's center on the needle by shifting the strip
+		-- left by that card's local center. Both the scale component and the
+		-- offset pass through the same ancestor UIScale, so the alignment is
+		-- exact at every responsive scale / screen size. (The old math mixed
+		-- reel.AbsoluteSize - POST-UIScale screen pixels - into these
+		-- PRE-UIScale offsets, which slid the landing off by half a card on
+		-- scaled screens and showed the wrong item under the needle.)
 		local function offsetForIndex(index: number): number
-			return viewportCenter - CARD_WIDTH / 2 - (index - 1) * CARD_STRIDE
+			return -((index - 1) * CARD_STRIDE + CARD_WIDTH / 2)
 		end
 
-		strip.Position = UDim2.new(0, offsetForIndex(2), 0, 0)
+		strip.Position = UDim2.new(0.5, offsetForIndex(2), 0, 0)
 		local jitter = (math.random() - 0.5) * CARD_STRIDE * 0.55
 		local mainTarget = offsetForIndex(RESULT_INDEX) + jitter
 
 		-- Per-card tick: watch which card is under the marker each frame; the
-		-- tween's easing makes the ticks slow down naturally.
+		-- tween's easing makes the ticks slow down naturally. The needle sits
+		-- at strip-local -offset, so this stays in one coordinate space too.
 		local lastIndex = 2
 		local ticker = RunService.Heartbeat:Connect(function()
-			local offset = strip.Position.X.Offset
-			local index = math.clamp(math.floor((viewportCenter - offset) / CARD_STRIDE) + 1, 1, REEL_LENGTH)
+			local needleLocal = -strip.Position.X.Offset
+			local index = math.clamp(math.floor(needleLocal / CARD_STRIDE) + 1, 1, REEL_LENGTH)
 			if index ~= lastIndex then
 				lastIndex = index
 				Sfx.Play("RollTick")
@@ -612,7 +627,7 @@ function LuckyRollHud.PlayRollAnimation(result: { [string]: any }, onRevealed: (
 		local spin = TweenService:Create(
 			strip,
 			TweenInfo.new(SPIN_SECONDS, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, mainTarget, 0, 0) }
+			{ Position = UDim2.new(0.5, mainTarget, 0, 0) }
 		)
 		spin:Play()
 		spin.Completed:Wait()
@@ -620,11 +635,22 @@ function LuckyRollHud.PlayRollAnimation(result: { [string]: any }, onRevealed: (
 		local settle = TweenService:Create(
 			strip,
 			TweenInfo.new(SETTLE_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, offsetForIndex(RESULT_INDEX), 0, 0) }
+			{ Position = UDim2.new(0.5, offsetForIndex(RESULT_INDEX), 0, 0) }
 		)
 		settle:Play()
 		settle.Completed:Wait()
 		ticker:Disconnect()
+
+		if DEBUG_REEL_ALIGNMENT then
+			local needleLocal = -strip.Position.X.Offset
+			local centerIndex = math.floor(needleLocal / CARD_STRIDE) + 1
+			print(("[LuckyRollHud] awarded=%s centerCardIndex=%d (winner at %d) finalOffset=%.1f"):format(
+				tostring(result.ItemId),
+				centerIndex,
+				RESULT_INDEX,
+				strip.Position.X.Offset
+			))
+		end
 
 		-- Landed. Punch the winning card, flood the rarity color.
 		Sfx.Play("RollLand")

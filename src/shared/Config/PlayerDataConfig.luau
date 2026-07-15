@@ -6,7 +6,15 @@ return {
 	SAVE_RETRY_BACKOFF_SECONDS = 2,
 	AUTOSAVE_INTERVAL_SECONDS = 120,
 
-	WIN_COIN_REWARD = 50, -- coins awarded to the winner alongside their Win stat
+	WIN_COIN_REWARD = 200, -- coins awarded to the winner alongside their Win stat
+
+	-- Participation coins for NON-winners, awarded once at round end: 25 per
+	-- milestone checkpoint reached (the 25/50/75% milestone platforms), so a
+	-- non-winner earns at most 75. The winner gets WIN_COIN_REWARD instead,
+	-- never both. Tracked as the furthest distinct milestones touched during
+	-- the round (StaircaseService), so repeated touching, dying, or
+	-- respawning can never farm extra coins.
+	CHECKPOINT_COIN_REWARD = 25,
 
 	DEFAULT_DATA = {
 		Wins = 0,

@@ -50,7 +50,9 @@ return {
 		NoWinner = { AssetId = 9040342373, Volume = 0.4 }, -- "Game Over Sting 1" (APMOfficial, 7s)
 		Teleport = { AssetId = 15674975792, Volume = 0.4 }, -- Roblox_UI_Whoosh_03
 		Respawn = { AssetId = 15675012262, Volume = 0.3 }, -- Roblox_UI_Whoosh_04
-		Death = { AssetId = 815520315, Volume = 0.4 }, -- "Game Over Sting" (ClicheChloe, 2s)
+		-- (No Death slot: the death sound was removed on purpose - respawns are
+		-- ~1s, so a sting outlasted the death itself. The default Roblox death
+		-- sound is muted in RoundController. Don't re-add one.)
 		CoinGain = { AssetId = 15675055424, Volume = 0.2 }, -- Roblox_UI_Cute_Pop
 		EventStart = { AssetId = 1843035179, Volume = 0.5 }, -- "Tremolo Stab" (APMOfficial, 5s)
 		EventEnd = { AssetId = 15675081158, Volume = 0.25 }, -- Roblox_UI_Cute_Goodbye

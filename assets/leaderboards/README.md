@@ -15,8 +15,12 @@ without pressing Play and can be moved/resized/edited freely.
 `LeaderboardService` only fills in displayed information at runtime (player
 names, avatar headshots, values) via the structure contract
 `BoardGui > Background > Rows > Row<N> > Rank / Avatar / PlayerName / Value`.
-If a board or its GUI is deleted at runtime, the service rebuilds an
-identical fallback in code.
+The board Parts live directly under `Workspace.Lobby` (declared in
+`default.project.json`; the service searches the Lobby folder recursively by
+name, so re-organizing them into a subfolder in Studio still works). The
+service never creates or rebuilds boards at runtime — a missing/mangled
+board gets one warning naming what to restore and is skipped; the other
+boards keep refreshing.
 
 Note for hand-edits: Rojo's JSON model format needs UDim/UDim2 values in
 tagged form (`{ "UDim2": [[0, 0], [1, 0]] }`) — the bare array form fails to

@@ -37,13 +37,11 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 local MessagingService = game:GetService("MessagingService")
 local TextService = game:GetService("TextService")
-local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local RarityConfig = require(Shared:WaitForChild("Config"):WaitForChild("RarityConfig"))
-local RoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("RoundConfig"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 
 local MovementService = require(script.Parent:WaitForChild("MovementService"))
@@ -52,6 +50,9 @@ local RoundService = require(script.Parent:WaitForChild("RoundService"))
 local RNGEventService = require(script.Parent:WaitForChild("RNGEventService"))
 local GamepassService = require(script.Parent:WaitForChild("GamepassService"))
 local ShopService = require(script.Parent:WaitForChild("ShopService"))
+-- For the Rainbow Round global event (SetRainbowMode paints the staircase).
+-- One-directional: StaircaseService never requires this back.
+local StaircaseService = require(script.Parent:WaitForChild("StaircaseService"))
 
 local AdminService = {}
 
@@ -61,6 +62,7 @@ local AdminService = {}
 -- =====================================================================
 local ADMINS: { [number]: boolean } = {
 	[2773785827] = true, -- cooperishy
+	[146215761] = true, -- KingerBTW
 }
 
 -- The game's creator is always an admin, and Studio sessions are always
@@ -266,22 +268,104 @@ local GLOBAL_TEXT_MAX = 180 -- MessagingService payloads cap at 1KB; keep well u
 
 -- Curated global events: the panel sends a Kind, every server applies its
 -- effect and shows its banner. DoubleCoins is the one with a real gameplay
--- effect (PlayerDataService's win-coin multiplier); the others are hype
+-- effect (PlayerDataService's round-reward multiplier); the others are hype
 -- banners for community moments.
-local GLOBAL_EVENTS: { [string]: { Text: string, Apply: (() -> ())? } } = {
+--
+-- An event with an `Info` block also lights up the bottom-right GLOBAL
+-- EVENT info panel on every client for Info.DurationSeconds (name +
+-- description + live remaining time; see GlobalEventHud). Banner-only
+-- events (no Info) are momentary announcements with no ongoing state, so
+-- they deliberately don't show a persistent panel.
+local DOUBLE_COINS_SECONDS = 15 * 60
+local RAINBOW_ROUND_SECONDS = 10 * 60
+
+-- Rainbow Round's real effect: the staircase is painted in a repeating
+-- rainbow (current course immediately, and every course generated while the
+-- window is active - StaircaseService owns the paint), and every player
+-- wears a rainbow trail (ShopService applies/reapplies it through the same
+-- respawn plumbing as equipped cosmetics). A repeat send while one is
+-- already running just restarts the timer; expiry reverts both.
+local rainbowRoundThread: thread? = nil
+
+local function setRainbowRoundActive(durationSeconds: number)
+	if rainbowRoundThread then
+		task.cancel(rainbowRoundThread)
+	end
+	StaircaseService.SetRainbowMode(true)
+	ShopService.SetGlobalRainbowTrails(true)
+	rainbowRoundThread = task.delay(durationSeconds, function()
+		rainbowRoundThread = nil
+		StaircaseService.SetRainbowMode(false)
+		ShopService.SetGlobalRainbowTrails(false)
+	end)
+end
+
+local GLOBAL_EVENTS: { [string]: { Text: string, Apply: (() -> ())?, Info: { Name: string, Description: string, DurationSeconds: number }? } } = {
 	DoubleCoins = {
 		Text = "💰 DOUBLE COINS FOR 15 MINUTES! 💰",
 		Apply = function()
-			PlayerDataService.SetWinCoinMultiplier(2, 15 * 60)
+			PlayerDataService.SetWinCoinMultiplier(2, DOUBLE_COINS_SECONDS)
 		end,
+		Info = {
+			Name = "💰 DOUBLE COINS",
+			Description = "Every round reward pays 2× coins - wins AND checkpoint rewards!",
+			DurationSeconds = DOUBLE_COINS_SECONDS,
+		},
 	},
-	RainbowRound = { Text = "🌈 RAINBOW ROUND! 🌈" },
+	RainbowRound = {
+		Text = "🌈 RAINBOW ROUND! 🌈",
+		Apply = function()
+			setRainbowRoundActive(RAINBOW_ROUND_SECONDS)
+		end,
+		Info = {
+			Name = "🌈 RAINBOW ROUND",
+			Description = "The staircase turns rainbow and every racer gets a rainbow trail!",
+			DurationSeconds = RAINBOW_ROUND_SECONDS,
+		},
+	},
 	BonusEvent = { Text = "🎉 BONUS EVENT! 🎉" },
 	AdminEvent = { Text = "⭐ ADMIN EVENT! ⭐" },
 }
 
 local lastGlobalSendAt: { [number]: number } = {} -- userId -> os.clock()
 local globalAnnouncementRemote = Remotes.Get("GlobalAnnouncement")
+local globalEventStateRemote = Remotes.Get("GlobalEventState")
+
+-- The currently active timed global event (this server's view of it - every
+-- server runs handleGlobalMessage, so the state matches everywhere). Drives
+-- the clients' bottom-right info panel; a new event replaces the previous
+-- one, and expiry clears the panel on every client immediately.
+local activeGlobalEvent: { Name: string, Description: string, EndsAt: number }? = nil
+local activeGlobalEventThread: thread? = nil
+
+local function snapshotGlobalEventState(): { [string]: any }?
+	if not activeGlobalEvent then
+		return nil
+	end
+	return {
+		name = activeGlobalEvent.Name,
+		description = activeGlobalEvent.Description,
+		durationSeconds = math.max(0, activeGlobalEvent.EndsAt - os.clock()),
+	}
+end
+
+local function setActiveGlobalEvent(info: { Name: string, Description: string, DurationSeconds: number })
+	if activeGlobalEventThread then
+		task.cancel(activeGlobalEventThread)
+		activeGlobalEventThread = nil
+	end
+	activeGlobalEvent = {
+		Name = info.Name,
+		Description = info.Description,
+		EndsAt = os.clock() + info.DurationSeconds,
+	}
+	globalEventStateRemote:FireAllClients(snapshotGlobalEventState())
+	activeGlobalEventThread = task.delay(info.DurationSeconds, function()
+		activeGlobalEvent = nil
+		activeGlobalEventThread = nil
+		globalEventStateRemote:FireAllClients(nil)
+	end)
+end
 
 -- Runs on EVERY server (including the sender's - MessagingService delivers
 -- published messages back to the publisher, so there is exactly one code
@@ -301,6 +385,9 @@ local function handleGlobalMessage(data: any)
 		print(("[AdminService] Global event from %s: %s"):format(tostring(data.sender), data.kind))
 		if event.Apply then
 			event.Apply()
+		end
+		if event.Info then
+			setActiveGlobalEvent(event.Info)
 		end
 		globalAnnouncementRemote:FireAllClients(event.Text, "event")
 	end
@@ -415,8 +502,10 @@ panelActions.ReturnLobby = function()
 		RoundService.EndRound(nil)
 		return true, "Race ended - everyone returns after the end-round delay"
 	end
-	local lobbyPart = Workspace:FindFirstChild(RoundConfig.LOBBY_SPAWN_NAME)
-	if not (lobbyPart and lobbyPart:IsA("BasePart")) then
+	-- The one official lobby spawn (Workspace.Lobby.LobbySpawn) - resolved
+	-- through RoundService so every lobby-return path uses the same part.
+	local lobbyPart = RoundService.GetLobbySpawn()
+	if not lobbyPart then
 		return false, "Lobby spawn part not found"
 	end
 	for _, player in ipairs(Players:GetPlayers()) do
@@ -842,6 +931,16 @@ function AdminService.Init()
 	if not subscribed then
 		warn("[AdminService] MessagingService subscribe failed (" .. tostring(subscribeError) .. ") - global sends will apply to this server only.")
 	end
+
+	-- Late loaders/joiners: the global-event info panel broadcasts on
+	-- transitions, so answer the ClientReady handshake with the current
+	-- state (remaining duration already adjusted by the snapshot).
+	Remotes.Get("ClientReady").OnServerEvent:Connect(function(player)
+		local state = snapshotGlobalEventState()
+		if state then
+			globalEventStateRemote:FireClient(player, state)
+		end
+	end)
 end
 
 function AdminService.Start() end

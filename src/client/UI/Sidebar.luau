@@ -7,6 +7,7 @@
 
 	    [ ⓒ 1,250             + ]   <- coins (vector coin icon); "+" opens the Robux coin packs
 	    [ 🎲 LUCKY ROLL          ]
+	    [ 🛒 SHOP                ]   <- rainbow-cycling, like the "+" (both open the Robux shop)
 	    [ 🎒 INVENTORY           ]
 	    [ 🎁 REWARDS         (!) ]
 	    [ 📊 STATS               ]
@@ -17,7 +18,8 @@
 	("BuyCoins" is the currency card's + button). SetBadge(id, visible) shows
 	a pulsing "!" on a nav button (Daily Rewards uses it while a claim is
 	ready); SetCoins(amount) updates the currency card with the standard
-	green flash + chime on gains.
+	green flash + chime on gains, plus a floating "+X Coins" that drifts up
+	off the card (rapid gains stack instead of overlapping).
 
 	Lives on the Nav display tier - ABOVE modal backdrops - so the player can
 	always reach the sidebar and switch menus directly (Theme.MakeModal's
@@ -42,6 +44,10 @@ local BUTTON_DEFS = {
 	-- "Shop" is the historical slot id (LuckyRollController registers it);
 	-- the player-facing identity is the Lucky Roll menu.
 	{ Id = "Shop", Icon = "🎲", Label = "LUCKY ROLL", Color = Theme.Colors.Accent, TextColor = Theme.Colors.TextOnAccent },
+	-- The Robux shop (RobuxShopController registers it - same menu the
+	-- currency card's "+" opens). Rainbow = the "+" button's premium
+	-- treatment, marking the two monetization entry points identically.
+	{ Id = "RobuxShop", Icon = "🛒", Label = "SHOP", Color = Theme.Colors.Success, Rainbow = true },
 	{ Id = "Inventory", Icon = "🎒", Label = "INVENTORY", Color = Color3.fromRGB(178, 122, 255) },
 	{ Id = "DailyRewards", Icon = "🎁", Label = "REWARDS", Color = Color3.fromRGB(255, 136, 42) },
 	{ Id = "Stats", Icon = "📊", Label = "STATS", Color = Theme.Colors.AccentBlue },
@@ -52,6 +58,8 @@ local BUTTON_DEFS = {
 
 local screenGui: ScreenGui? = nil
 local coinsLabel: TextLabel
+local currencyCard: Frame
+local activeCoinFloats = 0 -- how many "+X Coins" floats are mid-flight (stacking offset)
 local navButtons: { [string]: TextButton } = {}
 local badges: { [string]: Frame } = {}
 local badgePulses: { [string]: Tween } = {}
@@ -65,8 +73,48 @@ local function invoke(id: string)
 	end
 end
 
+-- The premium "rainbow face" treatment shared by the currency card's "+"
+-- and the SHOP nav button: a child overlay Frame whose UIGradient sweeps
+-- the spectrum by rotating one full turn (25 -> 385 ends at the same visual
+-- angle, so the infinite repeat loops seamlessly; slow = smooth, never
+-- strobing). An overlay CHILD, not the button's own face, is deliberate:
+-- the button underneath stays a solid, always-visible color, so if any
+-- effect ever fails what remains is a plain working button - and the text
+-- must be its own TextLabel ABOVE the overlay (children draw over a
+-- parent's text).
+local function buildRainbowFace(button: GuiButton, cornerRadiusPx: number)
+	local face = Instance.new("Frame")
+	face.Name = "RainbowFace"
+	face.Size = UDim2.new(1, 0, 1, 0)
+	face.BackgroundColor3 = Color3.new(1, 1, 1) -- the gradient supplies the color
+	face.BorderSizePixel = 0
+	face.ZIndex = 2
+	face.Parent = button
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, cornerRadiusPx)
+	corner.Parent = face
+
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
+		ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 180, 60)),
+		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(250, 235, 90)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(90, 225, 120)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(90, 170, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(195, 110, 255)),
+	})
+	gradient.Rotation = 25
+	gradient.Parent = face
+
+	TweenService:Create(gradient, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), {
+		Rotation = 385,
+	}):Play()
+end
+
 local function buildCurrencyCard(parent: Instance)
 	local card = Instance.new("Frame")
+	currencyCard = card
 	card.Name = "Currency"
 	card.LayoutOrder = 1
 	card.Size = UDim2.new(1, 0, 0, CURRENCY_HEIGHT)
@@ -135,29 +183,7 @@ local function buildCurrencyCard(parent: Instance)
 	plusGlow.Transparency = 0.55
 	plusGlow.Parent = plusButton
 
-	local rainbowFace = Instance.new("Frame")
-	rainbowFace.Name = "RainbowFace"
-	rainbowFace.Size = UDim2.new(1, 0, 1, 0)
-	rainbowFace.BackgroundColor3 = Color3.new(1, 1, 1) -- the gradient supplies the color
-	rainbowFace.BorderSizePixel = 0
-	rainbowFace.ZIndex = 2
-	rainbowFace.Parent = plusButton
-
-	local faceCorner = Instance.new("UICorner")
-	faceCorner.CornerRadius = UDim.new(0, 10)
-	faceCorner.Parent = rainbowFace
-
-	local plusRainbow = Instance.new("UIGradient")
-	plusRainbow.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
-		ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 180, 60)),
-		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(250, 235, 90)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(90, 225, 120)),
-		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(90, 170, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(195, 110, 255)),
-	})
-	plusRainbow.Rotation = 25
-	plusRainbow.Parent = rainbowFace
+	buildRainbowFace(plusButton, 10)
 
 	local plusLabel = Instance.new("TextLabel")
 	plusLabel.Name = "Plus"
@@ -171,13 +197,6 @@ local function buildCurrencyCard(parent: Instance)
 	plusLabel.Text = "+"
 	plusLabel.ZIndex = 3
 	plusLabel.Parent = plusButton
-
-	-- Continuous color cycle: rotating the gradient one full turn sweeps the
-	-- spectrum across the face; 25 -> 385 ends at the same visual angle, so
-	-- the infinite repeat loops seamlessly. Slow = smooth, never strobing.
-	TweenService:Create(plusRainbow, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), {
-		Rotation = 385,
-	}):Play()
 
 	-- Gentle pulse every ~3.7s: Size tween (NOT a second UIScale -
 	-- AnimateButtonHover already owns one, and Size tweens are its documented
@@ -201,6 +220,31 @@ local function buildNavButton(parent: Instance, order: number, def)
 	button.Text = def.Icon .. "  " .. def.Label
 	button.Parent = parent
 	Theme.StyleActionButton(button, def.Color, def.TextColor)
+
+	-- Rainbow buttons get the "+" treatment (see buildRainbowFace): text
+	-- moves to its own label above the overlay, white with a dark stroke so
+	-- it stays readable on every hue. No size pulse here, unlike the "+" -
+	-- these buttons live in the panel's UIListLayout, where a Size tween
+	-- would reflow every sibling. (StyleActionButton's press/hover scale
+	-- uses a UIScale, which doesn't reflow, so that still works.)
+	if def.Rainbow then
+		button.Text = ""
+		buildRainbowFace(button, 12) -- StyleActionButton's corner radius
+
+		local label = Instance.new("TextLabel")
+		label.Name = "Label"
+		label.Size = UDim2.new(1, 0, 1, 0)
+		label.BackgroundTransparency = 1
+		label.Font = Theme.Fonts.Body
+		label.TextSize = 17
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeColor3 = Color3.fromRGB(16, 16, 22)
+		label.TextStrokeTransparency = 0.15
+		label.Text = def.Icon .. "  " .. def.Label
+		label.ZIndex = 3
+		label.Parent = button
+	end
+
 	button.MouseButton1Click:Connect(function()
 		invoke(def.Id)
 	end)
@@ -277,6 +321,44 @@ function Sidebar.RegisterButton(id: string, callback: () -> ())
 	callbacks[id] = callback
 end
 
+-- Floating "+X Coins" that drifts up off the currency card while fading.
+-- Rapid gains stack: each new float starts one slot above the one before it
+-- (the card doesn't clip children, so they render above the panel freely).
+local function showCoinGain(amount: number)
+	local float = Instance.new("TextLabel")
+	float.Name = "CoinGainFloat"
+	float.AnchorPoint = Vector2.new(0.5, 1)
+	float.Position = UDim2.new(0.5, 0, 0, -4 - activeCoinFloats * 17)
+	float.Size = UDim2.new(1, 0, 0, 18)
+	float.BackgroundTransparency = 1
+	float.Font = Theme.Fonts.Header -- standalone number; never below 18px
+	float.TextSize = 18
+	float.TextColor3 = Theme.Colors.Success
+	float.TextStrokeColor3 = Color3.fromRGB(16, 16, 22)
+	float.TextStrokeTransparency = 0.3
+	float.Text = ("+%d Coins"):format(amount)
+	float.ZIndex = 5
+	float.Parent = currencyCard
+
+	activeCoinFloats += 1
+
+	-- Drift the whole flight; fade only over the back half, so the number is
+	-- solidly readable before it dissolves.
+	TweenService:Create(float, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = float.Position + UDim2.new(0, 0, 0, -34),
+	}):Play()
+	local fade = TweenService:Create(
+		float,
+		TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.6),
+		{ TextTransparency = 1, TextStrokeTransparency = 1 }
+	)
+	fade.Completed:Connect(function()
+		activeCoinFloats = math.max(0, activeCoinFloats - 1)
+		float:Destroy()
+	end)
+	fade:Play()
+end
+
 function Sidebar.SetCoins(amount: number)
 	ensureBuilt()
 	coinsLabel.Text = tostring(amount)
@@ -284,6 +366,7 @@ function Sidebar.SetCoins(amount: number)
 		coinsLabel.TextColor3 = Theme.Colors.Success
 		TweenService:Create(coinsLabel, TweenInfo.new(0.6), { TextColor3 = Theme.Colors.Accent }):Play()
 		Sfx.Play("CoinGain")
+		showCoinGain(amount - lastCoins)
 	end
 	lastCoins = amount
 end

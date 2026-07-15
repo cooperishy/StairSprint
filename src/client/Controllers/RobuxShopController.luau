@@ -52,9 +52,11 @@ end
 
 function RobuxShopController.Init()
 	RobuxShopHud.Mount()
-	-- The sidebar currency card's "+" button: "get more coins" opens the
+	-- Two sidebar entry points, one menu: the currency card's "+" button
+	-- ("get more coins") and the rainbow SHOP nav button both open the
 	-- Robux shop, whose coin packs are the headline products.
 	Sidebar.RegisterButton("BuyCoins", RobuxShopHud.Toggle)
+	Sidebar.RegisterButton("RobuxShop", RobuxShopHud.Toggle)
 
 	local gamepassItems = {}
 	for _, pass in ipairs(GamepassConfig.PASSES) do

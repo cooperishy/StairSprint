@@ -171,21 +171,44 @@ end
 
 -- // Lifecycle
 
--- Death/respawn feedback for the local player only (each client hears its
--- own). The first spawn of the session is silent - only real respawns get
--- the shimmer + burst.
+-- There is deliberately NO death sound: the custom sting was removed, and
+-- Roblox's own "uuhhh" (the "Died" Sound the RbxCharacterSounds script
+-- creates inside every character's HumanoidRootPart) is muted below for
+-- every character - each client hears every character's sounds locally, so
+-- this must cover all players, not just the local one. Volume 0 (rather
+-- than destroying) because the sound script would just recreate a missing
+-- Sound; the ChildAdded watch catches recreation anyway.
+local function muteDeathSound(character: Model)
+	task.spawn(function()
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if not root then
+			return
+		end
+		local function silence(child: Instance)
+			if child.Name == "Died" and child:IsA("Sound") then
+				child.Volume = 0
+			end
+		end
+		for _, child in ipairs(root:GetChildren()) do
+			silence(child)
+		end
+		root.ChildAdded:Connect(silence)
+	end)
+end
+
+local function watchPlayerCharacters(player: Player)
+	player.CharacterAdded:Connect(muteDeathSound)
+	if player.Character then
+		muteDeathSound(player.Character)
+	end
+end
+
+-- Respawn feedback for the local player only (each client sees its own).
+-- The first spawn of the session is silent - only real respawns get the
+-- shimmer + burst.
 local firstSpawn = true
 
 local function onCharacterAdded(character: Model)
-	task.spawn(function()
-		local humanoid = character:WaitForChild("Humanoid", 5)
-		if humanoid then
-			humanoid.Died:Connect(function()
-				Sfx.Play("Death")
-			end)
-		end
-	end)
-
 	if firstSpawn then
 		firstSpawn = false
 		return
@@ -206,6 +229,12 @@ function RoundController.Init()
 	localPlayer.CharacterAdded:Connect(onCharacterAdded)
 	if localPlayer.Character then
 		onCharacterAdded(localPlayer.Character)
+	end
+
+	-- Mute the default death sound on EVERY character (see muteDeathSound).
+	Players.PlayerAdded:Connect(watchPlayerCharacters)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watchPlayerCharacters(player)
 	end
 end
 

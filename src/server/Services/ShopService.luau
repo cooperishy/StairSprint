@@ -204,6 +204,56 @@ local function applyTrail(player: Player, character: Model)
 	end
 end
 
+-- // Rainbow Round trail (the admin panel's global RAINBOW ROUND event)
+--
+-- A free rainbow trail every player wears while the event is active.
+-- Deliberately separate instance names from TRAIL_NAMES so it never fights
+-- the player's own equipped Trail cosmetic - both can render at once, and
+-- clearing one never clears the other.
+
+local RAINBOW_ROUND_TRAIL_NAMES = {
+	"RainbowRoundTrail",
+	"RainbowRoundTrailAttachment0",
+	"RainbowRoundTrailAttachment1",
+}
+
+local globalRainbowTrails = false
+
+local function applyRainbowRoundTrail(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+
+	for _, name in ipairs(RAINBOW_ROUND_TRAIL_NAMES) do
+		local existing = root:FindFirstChild(name)
+		if existing then
+			existing:Destroy()
+		end
+	end
+
+	if not globalRainbowTrails then
+		return
+	end
+
+	local trail = buildTrailLayer(root, "RainbowRoundTrail", 1)
+	trail.Color = RAINBOW_SEQUENCE
+	trail.Lifetime = 0.8
+	trail.LightEmission = 0.8
+end
+
+-- AdminService flips this on/off with the Rainbow Round global event.
+-- Respawns while active are covered by applyAllCosmetics (the same plumbing
+-- that reapplies equipped cosmetics on every character).
+function ShopService.SetGlobalRainbowTrails(enabled: boolean)
+	globalRainbowTrails = enabled
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			applyRainbowRoundTrail(player.Character)
+		end
+	end
+end
+
 local AURA_NAME = "EquippedAura"
 local NAME_TAG_NAME = "EquippedNameTag"
 
@@ -376,6 +426,7 @@ local function applyAllCosmetics(player: Player)
 	applyTrail(player, character)
 	applyAura(player, character)
 	applyNameTag(player, character)
+	applyRainbowRoundTrail(character)
 end
 
 -- One-shot burst around the character when they (re)spawn - the

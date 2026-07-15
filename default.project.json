@@ -27,138 +27,249 @@
       "$properties": {
         "FilteringEnabled": true
       },
-      "LobbyFloor": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.38823,
-            0.37254,
-            0.38823
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            -2,
-            0
-          ],
-          "Size": [
-            140,
-            4,
-            140
-          ]
+      "Terrain": {
+        "$className": "Terrain",
+        "Clouds": {
+          "$className": "Clouds",
+          "$properties": {
+            "Cover": 0.45,
+            "Density": 0.32,
+            "Color": [
+              1,
+              1,
+              1
+            ]
+          }
         }
       },
-      "LobbyWallNorth": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.639,
-            0.635,
-            0.647
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            5,
-            70
-          ],
-          "Size": [
-            144,
-            10,
-            2
-          ]
-        }
-      },
-      "LobbyWallSouth": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.639,
-            0.635,
-            0.647
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            5,
-            -70
-          ],
-          "Size": [
-            144,
-            10,
-            2
-          ]
-        }
-      },
-      "LobbyWallEast": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.639,
-            0.635,
-            0.647
-          ],
-          "Locked": true,
-          "Position": [
-            70,
-            5,
-            0
-          ],
-          "Size": [
-            2,
-            10,
-            144
-          ]
-        }
-      },
-      "LobbyWallWest": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.639,
-            0.635,
-            0.647
-          ],
-          "Locked": true,
-          "Position": [
-            -70,
-            5,
-            0
-          ],
-          "Size": [
-            2,
-            10,
-            144
-          ]
-        }
-      },
-      "LobbySpawn": {
-        "$className": "SpawnLocation",
-        "$properties": {
-          "Anchored": true,
-          "CanCollide": true,
-          "Color": [
-            0.1,
-            0.6,
-            0.1
-          ],
-          "Duration": 0,
-          "Neutral": true,
-          "Position": [
-            0,
-            1,
-            -40
-          ],
-          "Size": [
-            10,
-            1,
-            10
-          ]
+      "Lobby": {
+        "$className": "Folder",
+        "LobbySpawn": {
+          "$className": "SpawnLocation",
+          "$properties": {
+            "Anchored": true,
+            "CanCollide": true,
+            "Color": [
+              0.1,
+              0.6,
+              0.1
+            ],
+            "Duration": 0,
+            "Neutral": true,
+            "Position": [
+              0,
+              1,
+              -40
+            ],
+            "Size": [
+              10,
+              1,
+              10
+            ]
+          }
+        },
+        "LobbyFloor": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.38823,
+              0.37254,
+              0.38823
+            ],
+            "Locked": true,
+            "Position": [
+              0,
+              -2,
+              0
+            ],
+            "Size": [
+              140,
+              4,
+              140
+            ]
+          }
+        },
+        "LobbyWallNorth": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.639,
+              0.635,
+              0.647
+            ],
+            "Locked": true,
+            "Position": [
+              0,
+              5,
+              70
+            ],
+            "Size": [
+              144,
+              10,
+              2
+            ]
+          }
+        },
+        "LobbyWallSouth": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.639,
+              0.635,
+              0.647
+            ],
+            "Locked": true,
+            "Position": [
+              0,
+              5,
+              -70
+            ],
+            "Size": [
+              144,
+              10,
+              2
+            ]
+          }
+        },
+        "LobbyWallEast": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.639,
+              0.635,
+              0.647
+            ],
+            "Locked": true,
+            "Position": [
+              70,
+              5,
+              0
+            ],
+            "Size": [
+              2,
+              10,
+              144
+            ]
+          }
+        },
+        "LobbyWallWest": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.639,
+              0.635,
+              0.647
+            ],
+            "Locked": true,
+            "Position": [
+              -70,
+              5,
+              0
+            ],
+            "Size": [
+              2,
+              10,
+              144
+            ]
+          }
+        },
+        "LeaderboardWall": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.18,
+              0.18,
+              0.21
+            ],
+            "Position": [
+              0,
+              7,
+              -5
+            ],
+            "Size": [
+              44,
+              12,
+              2
+            ]
+          }
+        },
+        "LeaderboardWins": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.09,
+              0.09,
+              0.12
+            ],
+            "Position": [
+              0,
+              7.5,
+              -6.2
+            ],
+            "Size": [
+              16,
+              9,
+              0.6
+            ]
+          },
+          "BoardGui": {
+            "$path": "assets/leaderboards/LeaderboardWinsGui.model.json"
+          }
+        },
+        "LeaderboardCoins": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.09,
+              0.09,
+              0.12
+            ],
+            "Position": [
+              -15,
+              7,
+              -6.2
+            ],
+            "Size": [
+              12,
+              8,
+              0.6
+            ]
+          },
+          "BoardGui": {
+            "$path": "assets/leaderboards/LeaderboardCoinsGui.model.json"
+          }
+        },
+        "LeaderboardBestTime": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Color": [
+              0.09,
+              0.09,
+              0.12
+            ],
+            "Position": [
+              15,
+              7,
+              -6.2
+            ],
+            "Size": [
+              12,
+              8,
+              0.6
+            ]
+          },
+          "BoardGui": {
+            "$path": "assets/leaderboards/LeaderboardBestTimeGui.model.json"
+          }
         }
       },
       "RaceFloor": {
@@ -199,104 +310,10 @@
             700
           ],
           "Size": [
-            10,
+            26,
             1,
-            10
+            26
           ]
-        }
-      },
-
-      "LeaderboardWall": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.18,
-            0.18,
-            0.21
-          ],
-          "Position": [
-            0,
-            7,
-            -5
-          ],
-          "Size": [
-            44,
-            12,
-            2
-          ]
-        }
-      },
-      "LeaderboardWins": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.09,
-            0.09,
-            0.12
-          ],
-          "Position": [
-            0,
-            7.5,
-            -6.2
-          ],
-          "Size": [
-            16,
-            9,
-            0.6
-          ]
-        },
-        "BoardGui": {
-          "$path": "assets/leaderboards/LeaderboardWinsGui.model.json"
-        }
-      },
-      "LeaderboardCoins": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.09,
-            0.09,
-            0.12
-          ],
-          "Position": [
-            -15,
-            7,
-            -6.2
-          ],
-          "Size": [
-            12,
-            8,
-            0.6
-          ]
-        },
-        "BoardGui": {
-          "$path": "assets/leaderboards/LeaderboardCoinsGui.model.json"
-        }
-      },
-      "LeaderboardBestTime": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.09,
-            0.09,
-            0.12
-          ],
-          "Position": [
-            15,
-            7,
-            -6.2
-          ],
-          "Size": [
-            12,
-            8,
-            0.6
-          ]
-        },
-        "BoardGui": {
-          "$path": "assets/leaderboards/LeaderboardBestTimeGui.model.json"
         }
       }
     },
@@ -349,6 +366,20 @@
           "Glare": 0.12,
           "Haze": 1.2,
           "Offset": 0.35
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "SkyboxBk": "rbxassetid://591058823",
+          "SkyboxDn": "rbxassetid://591059876",
+          "SkyboxFt": "rbxassetid://591058104",
+          "SkyboxLf": "rbxassetid://591057861",
+          "SkyboxRt": "rbxassetid://591057625",
+          "SkyboxUp": "rbxassetid://591059642",
+          "SunAngularSize": 14,
+          "MoonAngularSize": 9,
+          "StarCount": 1500
         }
       }
     },

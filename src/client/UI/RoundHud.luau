@@ -235,7 +235,9 @@ function RoundHud.ShowWinnerCard(info: { winnerName: string, timeSeconds: number
 		table.insert(statParts, ("⏱️ %s"):format(formatRaceTime(info.timeSeconds)))
 	end
 	if info.coinsEarned then
-		table.insert(statParts, ('<font color="#ffc828"><b>+%d 🪙</b></font>'):format(info.coinsEarned))
+		-- 💰 not 🪙: the coin emoji doesn't render on Roblox (newer Unicode
+		-- than the engine's emoji font - it showed as a box).
+		table.insert(statParts, ('<font color="#ffc828"><b>+%d 💰</b></font>'):format(info.coinsEarned))
 	end
 	winnerStatsLabel.Text = table.concat(statParts, "   •   ")
 

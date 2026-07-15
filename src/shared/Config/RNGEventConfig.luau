@@ -13,14 +13,25 @@ return {
 	NEAR_PLAYER_RANGE = 14,
 
 	-- Every event has a Rarity; its roll weight comes from RARITIES below.
-	-- ConflictGroup marks events that fight over the same global state -
-	-- Chaos Mode never runs two events from the same group together.
+	-- Weight is PER EVENT (an individual Common event is 10x as likely as
+	-- the Legendary), so weights must be strictly decreasing up the tiers -
+	-- Legendary briefly sat at 1.2, ABOVE Epic's 1, which made the single
+	-- Legendary event more likely than any individual Epic event and it
+	-- showed up constantly. ConflictGroup marks events that fight over the
+	-- same global state - Chaos Mode never runs two events from the same
+	-- group together.
 	RARITIES = {
 		Common = { Name = "COMMON", Color = Color3.fromRGB(120, 220, 120), Weight = 5 },
 		Rare = { Name = "RARE", Color = Color3.fromRGB(90, 170, 255), Weight = 2.5 },
 		Epic = { Name = "EPIC", Color = Color3.fromRGB(190, 120, 255), Weight = 1 },
-		Legendary = { Name = "LEGENDARY", Color = Color3.fromRGB(255, 200, 40), Weight = 1.2 },
+		Legendary = { Name = "LEGENDARY", Color = Color3.fromRGB(255, 200, 40), Weight = 0.5 },
 	},
+
+	-- After a Legendary rolls naturally, the random picker suppresses
+	-- Legendary-rarity events for this many subsequent rolls, so back-to-back
+	-- Legendaries can't happen even at the RNG's worst. Admin ForceEvent /
+	-- QueueNextEvent bypass the picker and are never suppressed.
+	MIN_ROLLS_BETWEEN_LEGENDARY = 4,
 
 	EVENTS = {
 		-- Common

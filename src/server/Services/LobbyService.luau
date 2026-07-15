@@ -2,17 +2,23 @@
 	LobbyService
 
 	Builds the lobby's static decoration once at server start: corner lamp
-	posts and the start-pad marker. Deliberately minimal - the physical shop
-	kiosks were removed (shops live entirely in the UI buttons), and the
-	leaderboard wall is declared in default.project.json + managed by
-	LeaderboardService, so the lobby stays clean with the leaderboards as
-	its centerpiece.
+	posts. Deliberately minimal - the physical shop kiosks were removed
+	(shops live entirely in the UI buttons), the start pad's floating
+	"START PAD" billboard was removed too (the pad itself is the LobbySpawn
+	part declared in default.project.json), and the leaderboard wall is
+	declared in default.project.json + managed by LeaderboardService, so the
+	lobby stays clean with the leaderboards as its centerpiece.
 
 	No round/game-state dependency - built once and never regenerated.
 ]]
 
 local Workspace = game:GetService("Workspace")
 
+-- The lobby's declared instances live under Workspace.Lobby (see
+-- default.project.json); the spawn check below is only a sanity gate for
+-- the decorations - teleport/respawn flows resolve the spawn through
+-- RoundService.GetLobbySpawn().
+local LOBBY_FOLDER_NAME = "Lobby"
 local LOBBY_SPAWN_NAME = "LobbySpawn"
 
 -- World-fixed lamp post positions: the lobby floor is a 140x140 square
@@ -53,44 +59,17 @@ local function buildLampPost(position: Vector3)
 	light.Parent = lamp
 end
 
-local function buildStartMarker()
-	local part = Workspace:FindFirstChild(LOBBY_SPAWN_NAME)
-	if not part then
-		return
-	end
-
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "Label"
-	billboard.Size = UDim2.new(0, 140, 0, 32)
-	billboard.StudsOffset = Vector3.new(0, 4, 0)
-	billboard.AlwaysOnTop = true
-	billboard.Parent = part
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, 0, 1, 0)
-	label.BackgroundTransparency = 1
-	-- FredokaOne is the game's world-signage font (leaderboard titles, the
-	-- END marker) - this was the one GothamBlack in the codebase.
-	label.Font = Enum.Font.FredokaOne
-	label.TextSize = 18
-	label.TextColor3 = Color3.fromRGB(150, 255, 150)
-	label.TextStrokeColor3 = Color3.fromRGB(16, 16, 22)
-	label.TextStrokeTransparency = 0.3
-	label.Text = "START PAD"
-	label.Parent = billboard
-end
-
 function LobbyService.Init()
-	local lobbySpawn = Workspace:FindFirstChild(LOBBY_SPAWN_NAME)
+	local lobby = Workspace:FindFirstChild(LOBBY_FOLDER_NAME)
+	local lobbySpawn = lobby and lobby:FindFirstChild(LOBBY_SPAWN_NAME)
 	if not lobbySpawn or not lobbySpawn:IsA("BasePart") then
-		warn("[LobbyService] missing '" .. LOBBY_SPAWN_NAME .. "' part in Workspace - skipping lobby decorations")
+		warn(("[LobbyService] missing 'Workspace.%s.%s' - skipping lobby decorations"):format(LOBBY_FOLDER_NAME, LOBBY_SPAWN_NAME))
 		return
 	end
 
 	for _, position in ipairs(LAMP_POSITIONS) do
 		buildLampPost(position)
 	end
-	buildStartMarker()
 end
 
 function LobbyService.Start() end

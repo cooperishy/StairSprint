@@ -2004,14 +2004,24 @@ local function eventWeight(event): number
 	return if rarity then rarity.Weight else 1
 end
 
+-- Anti-repeat for the top tier: after a Legendary rolls naturally, the
+-- picker keeps Legendary events out of the pool for the next
+-- MIN_ROLLS_BETWEEN_LEGENDARY rolls (config). Everything below Legendary
+-- stays pure RNG; admin ForceEvent/QueueNextEvent bypass pickEvent
+-- entirely, so they're never suppressed. math.huge = no Legendary has
+-- rolled yet, so nothing is suppressed at boot.
+local rollsSinceLegendary = math.huge
+
 -- Rarity-weighted pick over every enabled event except the one that just
 -- ran, so the same event never fires twice in a row. Returns nil if an
 -- admin has disabled everything (the loop just skips that slot).
 local function pickEvent()
+	local legendaryGap = RNGEventConfig.MIN_ROLLS_BETWEEN_LEGENDARY or 0
 	local pool = {}
 	local total = 0
 	for _, event in ipairs(RNGEventConfig.EVENTS) do
-		if event.Id ~= lastEventId and not disabledEvents[event.Id] then
+		local legendarySuppressed = event.Rarity == "Legendary" and rollsSinceLegendary < legendaryGap
+		if event.Id ~= lastEventId and not disabledEvents[event.Id] and not legendarySuppressed then
 			table.insert(pool, event)
 			total += eventWeight(event)
 		end
@@ -2020,15 +2030,23 @@ local function pickEvent()
 		return nil
 	end
 
+	local picked = pool[1]
 	local roll = math.random() * total
 	local cumulative = 0
 	for _, event in ipairs(pool) do
 		cumulative += eventWeight(event)
 		if roll <= cumulative then
-			return event
+			picked = event
+			break
 		end
 	end
-	return pool[1]
+
+	if picked.Rarity == "Legendary" then
+		rollsSinceLegendary = 0
+	elseif rollsSinceLegendary ~= math.huge then
+		rollsSinceLegendary += 1
+	end
+	return picked
 end
 
 local function runEvent(event)
@@ -2156,30 +2174,39 @@ local function onRaceEnded()
 	-- on every client's screen into the lobby.
 	eventEndedRemote:FireAllClients()
 	-- Force-revert every effect in case the race ended mid-event (cancelling
-	-- the thread skips whatever Stop() call was still pending).
+	-- the thread skips whatever Stop() call was still pending). Each Stop is
+	-- pcall-isolated: one handler throwing mid-cleanup must degrade only its
+	-- own effect, not skip every revert after it in the list (which used to
+	-- leave players with event debris and stuck movement modifiers).
 	Workspace.Gravity = RNGEventConfig.NORMAL_GRAVITY
 	Lighting.Brightness = RNGEventConfig.NORMAL_BRIGHTNESS
 	Lighting.Ambient = RNGEventConfig.NORMAL_AMBIENT
 	Lighting.FogStart = RNGEventConfig.NORMAL_FOG_START
 	Lighting.FogEnd = RNGEventConfig.NORMAL_FOG_END
-	handlers.ChaosMode.Stop(RoundService.GetActivePlayers()) -- clears its sub-event list; the individual Stops below are safe to repeat
-	handlers.Wind.Stop()
-	handlers.IceStairs.Stop()
-	handlers.FakeStairs.Stop()
-	handlers.FallingMeteors.Stop()
-	handlers.MovingPlatforms.Stop()
-	handlers.LavaRising.Stop()
-	handlers.RandomObstacles.Stop()
-	handlers.ExplodingStairs.Stop()
-	handlers.GiantRollingObjects.Stop()
-	handlers.LightningStrikes.Stop()
-	handlers.SpikeTraps.Stop()
-	handlers.CrumblingSteps.Stop()
-	handlers.FallingDebris.Stop()
-	handlers.ToxicCloud.Stop()
-	handlers.Tornado.Stop()
-	handlers.Earthquake.Stop()
-	handlers.FireWall.Stop()
+	local function safeStop(name: string, ...)
+		local ok, err = pcall(handlers[name].Stop, ...)
+		if not ok then
+			warn(("[RNGEventService] %s.Stop() failed during race-end cleanup: %s"):format(name, tostring(err)))
+		end
+	end
+	safeStop("ChaosMode", RoundService.GetActivePlayers()) -- clears its sub-event list; the individual Stops below are safe to repeat
+	safeStop("Wind")
+	safeStop("IceStairs")
+	safeStop("FakeStairs")
+	safeStop("FallingMeteors")
+	safeStop("MovingPlatforms")
+	safeStop("LavaRising")
+	safeStop("RandomObstacles")
+	safeStop("ExplodingStairs")
+	safeStop("GiantRollingObjects")
+	safeStop("LightningStrikes")
+	safeStop("SpikeTraps")
+	safeStop("CrumblingSteps")
+	safeStop("FallingDebris")
+	safeStop("ToxicCloud")
+	safeStop("Tornado")
+	safeStop("Earthquake")
+	safeStop("FireWall")
 	-- Covers SpeedBoost/SlowSpeed/JumpBoost in one call (they share the key).
 	MovementService.ClearKeyForAllPlayers(MOVEMENT_KEY)
 end

@@ -32,6 +32,7 @@ local REMOTE_EVENT_NAMES = {
 	-- Player Data System
 	"PlayerDataUpdated", -- server -> client: (data: table) -- the receiving player's own data
 	"WinnerCelebration", -- server -> client (all): ({ winnerName, timeSeconds, coinsEarned, isNewBest }) -- fired by PlayerDataService right after awarding the winner; enriches the client's end-of-round ceremony card
+	"ParticipationAwarded", -- server -> client (one): ({ Checkpoints: number, Coins: number }) -- end-of-round checkpoint participation coins for a NON-winner
 
 	-- RNG Event System
 	"RNGEventTriggered", -- server -> client: (name: string, durationSeconds: number, rarity: string)
@@ -42,6 +43,7 @@ local REMOTE_EVENT_NAMES = {
 
 	-- Global announcements (admin-sent, cross-server via MessagingService)
 	"GlobalAnnouncement", -- server -> client: (text: string, kind: string) -- kind "announce" | "event"
+	"GlobalEventState", -- server -> client: (state: { name, description, durationSeconds? }?) -- nil = no global event active; drives the bottom-right info panel (also answers ClientReady)
 
 	-- Lucky Rolls: the Premium (Robux) path resolves asynchronously through
 	-- ProcessReceipt, so its roll result arrives over this event instead of

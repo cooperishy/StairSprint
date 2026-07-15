@@ -23,7 +23,9 @@ local modal
 type StatRow = { value: TextLabel }
 local statRows: { [string]: StatRow } = {}
 
-local function makeStatRow(parent: Instance, order: number, icon: string, label: string, accent: Color3): StatRow
+-- icon: an emoji string, or nil for the vector coin icon (the 🪙 emoji
+-- doesn't render on Roblox - see Theme.CreateCoinIcon).
+local function makeStatRow(parent: Instance, order: number, icon: string?, label: string, accent: Color3): StatRow
 	local row = Instance.new("Frame")
 	row.Name = label
 	row.LayoutOrder = order
@@ -60,13 +62,20 @@ local function makeStatRow(parent: Instance, order: number, icon: string, label:
 	chipGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(180, 180, 195))
 	chipGradient.Parent = chip
 
-	local chipIcon = Instance.new("TextLabel")
-	chipIcon.Size = UDim2.new(1, 0, 1, 0)
-	chipIcon.BackgroundTransparency = 1
-	chipIcon.TextSize = 19
-	chipIcon.Font = Theme.Fonts.Body
-	chipIcon.Text = icon
-	chipIcon.Parent = chip
+	if icon then
+		local chipIcon = Instance.new("TextLabel")
+		chipIcon.Size = UDim2.new(1, 0, 1, 0)
+		chipIcon.BackgroundTransparency = 1
+		chipIcon.TextSize = 19
+		chipIcon.Font = Theme.Fonts.Body
+		chipIcon.Text = icon
+		chipIcon.Parent = chip
+	else
+		local coinIcon = Theme.CreateCoinIcon(22)
+		coinIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		coinIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+		coinIcon.Parent = chip
+	end
 
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Position = UDim2.new(0, 58, 0, 0)
@@ -122,7 +131,7 @@ local function build()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = listFrame
 
-	statRows.Coins = makeStatRow(listFrame, 1, "🪙", "Coins", Theme.Colors.Accent)
+	statRows.Coins = makeStatRow(listFrame, 1, nil, "Coins", Theme.Colors.Accent)
 	statRows.Wins = makeStatRow(listFrame, 2, "🏆", "Wins", Theme.Colors.AccentBlue)
 	statRows.Best = makeStatRow(listFrame, 3, "⏱", "Best Time", Theme.Colors.Success)
 

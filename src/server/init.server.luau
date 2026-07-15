@@ -14,9 +14,11 @@ local services = {
 	-- MovementService first: the single owner of movement stats, everything
 	-- else layers onto it.
 	{ Name = "MovementService", Module = require(Services:WaitForChild("MovementService")) },
+	{ Name = "PlayerCollisionService", Module = require(Services:WaitForChild("PlayerCollisionService")) },
 	{ Name = "RoundService", Module = require(Services:WaitForChild("RoundService")) },
 	{ Name = "StaircaseService", Module = require(Services:WaitForChild("StaircaseService")) },
 	{ Name = "RaceProgressService", Module = require(Services:WaitForChild("RaceProgressService")) },
+	{ Name = "RagdollService", Module = require(Services:WaitForChild("RagdollService")) },
 	{ Name = "PlayerDataService", Module = require(Services:WaitForChild("PlayerDataService")) },
 	{ Name = "RNGEventService", Module = require(Services:WaitForChild("RNGEventService")) },
 	{ Name = "LeaderboardService", Module = require(Services:WaitForChild("LeaderboardService")) },

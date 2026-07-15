@@ -81,7 +81,7 @@ local function buildDayCard(parent: Instance, day: number)
 	rewardLabel.Font = Theme.Fonts.Header
 	rewardLabel.TextSize = 18
 	rewardLabel.TextColor3 = Theme.Colors.Accent
-	rewardLabel.Text = ("+%d 🪙"):format(rewardForDay(day))
+	rewardLabel.Text = ("+%d 💰"):format(rewardForDay(day)) -- 💰 not 🪙: the coin emoji doesn't render on Roblox
 	rewardLabel.Parent = card
 
 	table.insert(dayCards, { card = card, stroke = stroke, dayLabel = dayLabel, rewardLabel = rewardLabel })
@@ -184,7 +184,7 @@ function DailyRewardHud.SetState(state)
 	end
 
 	if state.Claimable then
-		claimButton.Text = ("CLAIM +%d 🪙"):format(state.NextReward)
+		claimButton.Text = ("CLAIM +%d 💰"):format(state.NextReward) -- 💰 not 🪙: the coin emoji doesn't render on Roblox
 		claimButton.BackgroundColor3 = Theme.Colors.Success
 	else
 		claimButton.Text = "NEXT IN " .. formatCountdown(state.NextClaimIn)

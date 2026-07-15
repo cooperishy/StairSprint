@@ -78,6 +78,76 @@ local checkpointChimed: { [Player]: { [number]: boolean } } = {}
 -- rebuilt on every Generate. Milestones chime with a bigger sting.
 local milestoneIndices: { [number]: boolean } = {}
 
+-- Distinct milestone platforms each player has touched on the current
+-- course - the basis for end-of-round checkpoint participation coins
+-- (PlayerDataService). A SET of step indices, so re-touching adds nothing,
+-- and deliberately NOT reset on death/respawn (unlike furthestStepTouched):
+-- participation pays for the furthest checkpoint reached at any point in
+-- the round. Cleared only on Generate (the next round's fresh course).
+local milestonesReached: { [Player]: { [number]: boolean } } = {}
+
+-- // Rainbow mode (the admin panel's global RAINBOW ROUND event)
+--
+-- While enabled, the course's Step*/Landing* parts are painted in a
+-- repeating rainbow: the current course immediately, and every course
+-- Generate() builds until it's disabled. Original colors are kept per part
+-- so disabling mid-round restores the theme's look (the next round rebuilds
+-- from scratch anyway). Paint touches ONLY BasePart.Color, so events that
+-- hide/move/collide-toggle steps keep working unchanged; an event that
+-- captures-and-reverts colors (e.g. Ice Stairs) crossing a rainbow boundary
+-- can leave a few steps rainbow-tinted until the next course - harmless and
+-- self-healing.
+local rainbowMode = false
+local rainbowOriginals: { [BasePart]: Color3 } = {}
+
+-- One full hue cycle every RAINBOW_HUE_STEPS steps - short enough that the
+-- rainbow visibly repeats up the course instead of drifting imperceptibly.
+local RAINBOW_HUE_STEPS = 24
+
+local function paintRainbowCourse()
+	local container = currentContainer
+	if not container then
+		return
+	end
+	for _, child in ipairs(container:GetChildren()) do
+		if child:IsA("BasePart") then
+			local stepIndex = tonumber(child.Name:match("^Step(%d+)$"))
+			local landingIndex = tonumber(child.Name:match("^Landing(%d+)$"))
+			if stepIndex or landingIndex then
+				if rainbowOriginals[child] == nil then
+					rainbowOriginals[child] = child.Color
+				end
+				-- Landings walk the spectrum in big strides (7 is coprime
+				-- with the 24-step cycle, so consecutive landings never
+				-- repeat a hue until all 24 have been used).
+				local hueIndex = stepIndex or (landingIndex * 7)
+				child.Color = Color3.fromHSV((hueIndex % RAINBOW_HUE_STEPS) / RAINBOW_HUE_STEPS, 0.72, 1)
+			end
+		end
+	end
+end
+
+local function clearRainbowPaint()
+	for part, color in pairs(rainbowOriginals) do
+		if part.Parent then
+			part.Color = color
+		end
+	end
+	table.clear(rainbowOriginals)
+end
+
+function StaircaseService.SetRainbowMode(enabled: boolean)
+	if rainbowMode == enabled then
+		return
+	end
+	rainbowMode = enabled
+	if enabled then
+		paintRainbowCourse()
+	else
+		clearRainbowPaint()
+	end
+end
+
 -- // Helpers
 
 local function makePart(container: Folder, color: Color3, cframe: CFrame, size: Vector3, name: string): BasePart
@@ -172,6 +242,14 @@ local function wireStepTouched(step: BasePart, index: number, totalSteps: number
 
 		-- Checkpoint/milestone chime: once per player per step per course.
 		local isMilestone = milestoneIndices[index] == true
+		if isMilestone then
+			local reached = milestonesReached[player]
+			if not reached then
+				reached = {}
+				milestonesReached[player] = reached
+			end
+			reached[index] = true
+		end
 		if isMilestone or index % StaircaseConfig.CHECKPOINT_STEP_INTERVAL == 0 then
 			local chimed = checkpointChimed[player]
 			if not chimed then
@@ -482,6 +560,24 @@ function StaircaseService.Cleanup()
 		currentContainer:Destroy()
 		currentContainer = nil
 	end
+	-- The painted parts were just destroyed with the container; their saved
+	-- colors must not leak into the next course's paint bookkeeping.
+	table.clear(rainbowOriginals)
+end
+
+-- How many distinct milestone checkpoints this player touched on the
+-- current course (0-3). PlayerDataService reads this at round end for the
+-- participation reward.
+function StaircaseService.GetMilestonesReached(player: Player): number
+	local reached = milestonesReached[player]
+	if not reached then
+		return 0
+	end
+	local count = 0
+	for _ in pairs(reached) do
+		count += 1
+	end
+	return count
 end
 
 function StaircaseService.Generate()
@@ -489,6 +585,7 @@ function StaircaseService.Generate()
 	finishTriggered = false
 	table.clear(checkpointChimed)
 	table.clear(furthestStepTouched)
+	table.clear(milestonesReached)
 
 	local raceStart = Workspace:FindFirstChild(RoundConfig.RACE_START_NAME)
 	if not raceStart or not raceStart:IsA("BasePart") then
@@ -513,6 +610,11 @@ function StaircaseService.Generate()
 	end
 
 	finishPart.Touched:Connect(onFinishTouched)
+
+	-- Courses generated during an active Rainbow Round come out rainbow too.
+	if rainbowMode then
+		paintRainbowCourse()
+	end
 end
 
 -- // Lifecycle
@@ -527,7 +629,23 @@ function StaircaseService.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		furthestStepTouched[player] = nil
 		checkpointChimed[player] = nil
+		milestonesReached[player] = nil
 	end)
+
+	-- Death sends a racer back to the bottom (RoundService respawn-teleports
+	-- them to RaceStart), so their furthest-step record resets with them -
+	-- the same rule RNGEventService and RaceProgressService apply. This keeps
+	-- the finish gate honest: after dying you have to actually re-climb, not
+	-- coast in on the pre-death record.
+	local function watchRespawns(player: Player)
+		player.CharacterAdded:Connect(function()
+			furthestStepTouched[player] = nil
+		end)
+	end
+	Players.PlayerAdded:Connect(watchRespawns)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watchRespawns(player)
+	end
 end
 
 function StaircaseService.Start()

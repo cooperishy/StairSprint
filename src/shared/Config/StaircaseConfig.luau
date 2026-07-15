@@ -26,7 +26,7 @@ return {
 	STEP_ADVANCE_END = 5.4, -- ...growing to a 2.4-stud gap at the top
 	STEP_RISE = 2, -- vertical studs between consecutive steps - small hop / auto-step height
 
-	FIRST_STEP_OFFSET = 7, -- studs from RaceStart's center to the first step's center
+	FIRST_STEP_OFFSET = 16, -- studs from RaceStart's center to the first step's center; sized so the first step sits just past the edge of the 26x26 start pad (a normal step-hop away), not on top of it
 
 	FLIGHT_LENGTH_MIN = 8, -- steps per straight flight before a landing + turn
 	FLIGHT_LENGTH_MAX = 14,

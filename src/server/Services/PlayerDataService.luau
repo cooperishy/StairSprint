@@ -27,6 +27,9 @@ local PlayerDataConfig = require(Shared:WaitForChild("Config"):WaitForChild("Pla
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 
 local RoundService = require(script.Parent:WaitForChild("RoundService"))
+-- For end-of-round checkpoint participation rewards (GetMilestonesReached).
+-- One-directional: StaircaseService never requires this back.
+local StaircaseService = require(script.Parent:WaitForChild("StaircaseService"))
 
 local PlayerDataService = {}
 
@@ -243,9 +246,11 @@ end
 
 -- // Round integration
 
--- Global win-coin multiplier (the admin panel's cross-server "DOUBLE COINS"
--- event sets it on every server via MessagingService). Auto-reverts after
--- its duration; setting a new one replaces the previous timer.
+-- Global round-reward coin multiplier (the admin panel's cross-server
+-- "DOUBLE COINS" event sets it on every server via MessagingService).
+-- Applies to BOTH the winner's reward and checkpoint participation coins,
+-- so "double coins" means what it says for everyone in the round.
+-- Auto-reverts after its duration; setting a new one replaces the timer.
 local winCoinMultiplier = 1
 local multiplierThread: thread? = nil
 
@@ -268,6 +273,27 @@ local function onRaceStarted()
 end
 
 local function onRaceEnded(winner: Player?)
+	-- Checkpoint participation: every active NON-winner earns coins for the
+	-- distinct milestone checkpoints (25/50/75%) they touched this round -
+	-- awarded exactly once, here at round end. Farming is impossible by
+	-- construction: StaircaseService tracks milestones as a per-course SET
+	-- (re-touching adds nothing, death/respawn doesn't clear it, and the set
+	-- resets only when the next round's course generates). Winnerless
+	-- timeouts still pay participation - nobody won, so everyone qualifies.
+	for _, player in ipairs(RoundService.GetActivePlayers()) do
+		if player ~= winner and cache[player] then
+			local checkpoints = StaircaseService.GetMilestonesReached(player)
+			if checkpoints > 0 then
+				local coins = math.floor(PlayerDataConfig.CHECKPOINT_COIN_REWARD * checkpoints * winCoinMultiplier)
+				PlayerDataService.AddCoins(player, coins)
+				Remotes.Get("ParticipationAwarded"):FireClient(player, {
+					Checkpoints = checkpoints,
+					Coins = coins,
+				})
+			end
+		end
+	end
+
 	if not winner or not cache[winner] then
 		raceStartClock = nil
 		return

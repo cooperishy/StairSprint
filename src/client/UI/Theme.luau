@@ -14,7 +14,7 @@
 	- Every centered menu is a true modal: the world blurs (shared
 	  BlurEffect), a dimming backdrop fades in, panels pop in/out with a
 	  Back-ease scale bounce, and opening one menu closes any other.
-	- Standard header bar: accent icon chip + display-font title + wired ✕
+	- Standard header bar: accent icon chip + display-font title + wired ×
 	  close + a thin accent underline strip.
 	(Deliberately no fake drop-shadow frames: Roblox renders children above
 	their parent, so shadows would need fragile sibling frames that desync
@@ -377,7 +377,7 @@ end
 -- // Headers
 
 -- Standard modal header: an icon chip in the menu's accent color, a big
--- display-font title, a wired ✕ close button, and a thin accent underline
+-- display-font title, a wired × close button, and a thin accent underline
 -- strip along the bottom edge. Panel content should start below
 -- Theme.HEADER_HEIGHT. Keeps every menu's top edge identical.
 Theme.HEADER_HEIGHT = 62
@@ -487,8 +487,11 @@ function Theme.CreateHeader(panel: GuiObject, icon: string, titleText: any, acce
 	closeButton.AnchorPoint = Vector2.new(1, 0.5)
 	closeButton.Position = UDim2.new(1, -12, 0.5, -1)
 	closeButton.Size = UDim2.new(0, 38, 0, 38)
-	closeButton.TextSize = 18
-	closeButton.Text = "✕"
+	-- "×" (U+00D7, Latin-1) - guaranteed in every Roblox font. The old "✕"
+	-- (U+2715, a dingbat) is missing from the engine's fonts and rendered as
+	-- a box on some clients.
+	closeButton.TextSize = 24
+	closeButton.Text = "×"
 	closeButton.ZIndex = panel.ZIndex + 1
 	closeButton.Parent = bar
 	Theme.StyleActionButton(closeButton, Theme.Colors.Danger)

@@ -36,9 +36,13 @@ return {
 		{
 			Id = "Premium",
 			Name = "PREMIUM ROLL",
-			Tagline = "The best odds in the game. Nothing is guaranteed.",
+			Tagline = "Epic or better - guaranteed. The best odds in the game.",
 			ProductId = "premium_roll", -- DeveloperProductConfig entry (Robux)
-			Weights = { Common = 16, Rare = 30, Epic = 30, Legendary = 17, Mythic = 7 },
+			-- Deliberately NO Common/Rare weights: a paid roll never lands
+			-- below Epic. (Safe with drawRarity's downward carry: every
+			-- category's pool has rollable Epic+Legendary+Mythic items, and
+			-- rarities with no weight entry can never enter the draw.)
+			Weights = { Epic = 68, Legendary = 25, Mythic = 7 },
 		},
 	},
 

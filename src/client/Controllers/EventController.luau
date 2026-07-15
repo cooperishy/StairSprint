@@ -13,6 +13,7 @@ local RNGEventConfig = require(Shared:WaitForChild("Config"):WaitForChild("RNGEv
 local ClientRoot = script.Parent.Parent
 local EventHud = require(ClientRoot:WaitForChild("UI"):WaitForChild("EventHud"))
 local AnnounceBanner = require(ClientRoot:WaitForChild("UI"):WaitForChild("AnnounceBanner"))
+local GlobalEventHud = require(ClientRoot:WaitForChild("UI"):WaitForChild("GlobalEventHud"))
 local Sfx = require(ClientRoot:WaitForChild("UI"):WaitForChild("Sfx"))
 
 local localPlayer = Players.LocalPlayer
@@ -78,6 +79,18 @@ function EventController.Init()
 	Remotes.Get("GlobalAnnouncement").OnClientEvent:Connect(function(text: string, kind: string?)
 		if type(text) == "string" and #text > 0 then
 			AnnounceBanner.Show(text, kind)
+		end
+	end)
+
+	-- Ongoing global event state (e.g. DOUBLE COINS): the bottom-right info
+	-- panel with name/description/remaining time. A table shows/replaces it,
+	-- nil clears it immediately. Distinct from the disaster banner above -
+	-- this is persistent boost state, not a round event.
+	Remotes.Get("GlobalEventState").OnClientEvent:Connect(function(state: { [string]: any }?)
+		if type(state) == "table" and type(state.name) == "string" and type(state.description) == "string" then
+			GlobalEventHud.Show(state.name, state.description, tonumber(state.durationSeconds))
+		else
+			GlobalEventHud.Hide()
 		end
 	end)
 

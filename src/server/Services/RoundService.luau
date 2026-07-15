@@ -95,14 +95,26 @@ function RoundService.GetActivePlayers(): { Player }
 	return list
 end
 
--- Ends the current race early. Once win-detection exists, the finish line
--- will call RoundService.EndRound(winningPlayer). Safe for any Service to
--- call once it requires RoundService.
+-- Ends the current race early. The finish line calls
+-- RoundService.EndRound(winningPlayer); the safety timeout calls it with
+-- nil. Safe for any Service to call once it requires RoundService.
+--
+-- raceEnding makes the call idempotent per race: the status stays "Racing"
+-- until runEndRound flips it, so without this guard a finish touch and the
+-- timeout landing on the same frame would both pass the status check and
+-- Fire twice - and once one end request is accepted, later ones (including
+-- late finish touches) must be ignored.
+local raceEnding = false
+
 function RoundService.EndRound(winner: Player?)
 	if RoundService.Status ~= "Racing" then
 		warn("[RoundService] EndRound() called while status is " .. RoundService.Status .. " (ignored)")
 		return
 	end
+	if raceEnding then
+		return
+	end
+	raceEnding = true
 	endRequested:Fire(winner)
 end
 
@@ -140,13 +152,37 @@ local function getSpawnPart(name: string): BasePart?
 	return nil
 end
 
+-- THE lobby spawn: Workspace.Lobby.LobbySpawn (declared in
+-- default.project.json), the single source of truth for every lobby
+-- teleport and respawn - round-end returns, the admin panel's ReturnLobby,
+-- and Player.RespawnLocation all resolve through here. Deliberately no
+-- fallback part and no hardcoded coordinates: if the declared part is gone
+-- the warning says exactly what to restore.
+function RoundService.GetLobbySpawn(): BasePart?
+	local lobby = Workspace:FindFirstChild(RoundConfig.LOBBY_FOLDER_NAME)
+	local spawnPart = lobby and lobby:FindFirstChild(RoundConfig.LOBBY_SPAWN_NAME)
+	if spawnPart and spawnPart:IsA("BasePart") then
+		return spawnPart
+	end
+	warn(("[RoundService] missing lobby spawn 'Workspace.%s.%s' - restore it (declared in default.project.json); lobby teleports and respawns are broken until then"):format(
+		RoundConfig.LOBBY_FOLDER_NAME,
+		RoundConfig.LOBBY_SPAWN_NAME
+	))
+	return nil
+end
+
 local function teleportPlayer(player: Player, part: BasePart)
 	local character = player.Character
 	if not character then
 		return
 	end
 
-	character:PivotTo(part.CFrame + Vector3.new(0, 3, 0))
+	-- Scatter arrivals across the middle ~70% of the pad instead of stacking
+	-- everyone on its exact center (player-player collisions are off, so a
+	-- pile-up wouldn't push anyone, but it still reads as one merged blob).
+	local offsetX = (math.random() - 0.5) * part.Size.X * 0.7
+	local offsetZ = (math.random() - 0.5) * part.Size.Z * 0.7
+	character:PivotTo(part.CFrame + Vector3.new(offsetX, 3, offsetZ))
 
 	local rootPart = character:FindFirstChild("HumanoidRootPart")
 	if rootPart and rootPart:IsA("BasePart") then
@@ -224,6 +260,8 @@ local function runRaceCountdown()
 end
 
 local function runActiveRace(): Player?
+	raceEnding = false -- fresh race, EndRound may accept one request again
+
 	-- durationSeconds lets clients render a live countdown that matches the
 	-- timeout below without any further server->client ticking.
 	setStatus("Racing", { durationSeconds = RoundConfig.MAX_RACE_DURATION_SECONDS })
@@ -234,20 +272,25 @@ local function runActiveRace(): Player?
 
 	RoundService.RaceStarted:Fire()
 
-	local finished = false
+	-- The timeout goes through EndRound like every other end request, so the
+	-- raceEnding guard is the single arbiter of "the round ends exactly once".
 	local timeoutThread = task.delay(RoundConfig.MAX_RACE_DURATION_SECONDS, function()
-		if finished then
-			return
-		end
-		finished = true
-		endRequested:Fire(nil)
+		RoundService.EndRound(nil)
 	end)
 
-	-- Blocks here until RoundService.EndRound(...) is called (by a future
-	-- finish line) or the safety timeout above fires.
+	-- Blocks here until RoundService.EndRound(...) is called (finish line,
+	-- admin command, or the safety timeout above).
 	local winner: Player? = endRequested.Event:Wait()
-	finished = true
-	task.cancel(timeoutThread)
+
+	-- Only cancel the timeout if it hasn't run. With Immediate signal
+	-- behavior the timeout's Fire resumes this thread NESTED INSIDE the
+	-- timeout thread itself, leaving it in the "normal" (not suspended)
+	-- state - task.cancel on it then THROWS, killing the whole round loop
+	-- and freezing the game in "Racing" forever. That was the "timer hits
+	-- zero but the round never ends" bug.
+	if coroutine.status(timeoutThread) == "suspended" then
+		task.cancel(timeoutThread)
+	end
 
 	RoundService.RaceEnded:Fire(winner)
 	return winner
@@ -290,10 +333,32 @@ local function runEndRound(winner: Player?)
 	task.wait(RoundConfig.END_ROUND_DELAY_SECONDS)
 
 	setWinnerFrozen(winner, false)
-	local lobbyPart = getSpawnPart(RoundConfig.LOBBY_SPAWN_NAME)
-	for player in pairs(activePlayers) do
+	local lobbyPart = RoundService.GetLobbySpawn()
+
+	-- Anyone whose character is well outside the lobby is out on the race
+	-- side (there is no walkable path between the zones), whether or not
+	-- they're still in activePlayers - e.g. someone who joined mid-round and
+	-- got moved by an admin teleport. The lobby's far corner is ~130 studs
+	-- from LobbySpawn; the race platform is ~700 away.
+	local function isNearLobby(player: Player): boolean
+		if not lobbyPart then
+			return true
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then
+			-- Mid-respawn: the only SpawnLocation is in the lobby, and
+			-- onCharacterAdded ignores non-race statuses, so they land there.
+			return true
+		end
+		return (root.Position - lobbyPart.Position).Magnitude < 200
+	end
+
+	-- EVERY player goes back to the lobby before the next round, not just
+	-- the active set - the round must never strand anyone on the race side.
+	for _, player in ipairs(Players:GetPlayers()) do
 		setMovementLocked(player, false)
-		if lobbyPart then
+		if lobbyPart and (activePlayers[player] or not isNearLobby(player)) then
 			teleportPlayer(player, lobbyPart)
 		end
 	end
@@ -345,6 +410,12 @@ local function onCharacterAdded(player: Player, character: Model)
 end
 
 function RoundService.Init()
+	-- Fast respawns: dying (or falling off the staircase - RagdollService
+	-- ends falls in a death) should put the player back in the race almost
+	-- immediately. Respawn placement is unchanged: the lobby SpawnLocation,
+	-- then onCharacterAdded below teleports mid-round racers to RaceStart.
+	Players.RespawnTime = RoundConfig.RESPAWN_SECONDS
+
 	Players.PlayerRemoving:Connect(function(player)
 		activePlayers[player] = nil
 	end)
@@ -355,6 +426,17 @@ function RoundService.Init()
 	Remotes.Get("ClientReady").OnServerEvent:Connect(sendStatusSnapshot)
 
 	local function watchRespawns(player: Player)
+		-- Pin every spawn (first join and each respawn) to the official
+		-- lobby spawn. This stays set during races too - that IS the race
+		-- respawn rule: dead racers respawn at the lobby spawn, and
+		-- onCharacterAdded below teleports the still-active ones to
+		-- RaceStart. (LobbySpawn is also the only SpawnLocation, so this is
+		-- belt and braces against any future spawn part additions.)
+		local lobbySpawn = RoundService.GetLobbySpawn()
+		if lobbySpawn and lobbySpawn:IsA("SpawnLocation") then
+			player.RespawnLocation = lobbySpawn
+		end
+
 		player.CharacterAdded:Connect(function(character)
 			onCharacterAdded(player, character)
 		end)

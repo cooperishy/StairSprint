@@ -38,13 +38,24 @@ Theme.Colors = {
 	PanelBackgroundLight = Color3.fromRGB(42, 46, 70), -- rows, header bars, list items
 	PanelDeep = Color3.fromRGB(17, 18, 27), -- inset wells (icon slots, bar tracks)
 	Stroke = Color3.fromRGB(255, 255, 255),
-	Accent = Color3.fromRGB(255, 202, 28), -- vivid gold: coins, headers, highlights
+	-- Gold is TEXT AND THIN STROKES ONLY - never a button/chip/pill FILL.
+	-- Yellow GUI backgrounds were removed by explicit user request, and
+	-- dark-text-on-gold was also the game's recurring readability complaint.
+	-- Any element that used to be gold-filled uses AccentFill + white text.
+	Accent = Color3.fromRGB(255, 202, 28), -- vivid gold: coin counts, header text, highlights
+	-- The fill that replaced every gold background (Lucky Roll identity,
+	-- equipped/NEW chips, gold admin buttons, INSTANT badges, progress bar):
+	-- vivid fuchsia - distinct from every other identity color (green Robux
+	-- shop, purple inventory, orange rewards, blue stats, red admin) and
+	-- dark enough that standard white Body text reads cleanly on it.
+	AccentFill = Color3.fromRGB(198, 54, 178),
 	AccentBlue = Color3.fromRGB(64, 176, 255), -- wins, informational accents
 	Text = Color3.fromRGB(248, 249, 255),
 	TextMuted = Color3.fromRGB(184, 189, 212),
-	-- Near-black, not brown: on vivid gold the old warm (43,33,5) read muddy
-	-- and made bold text look smeared - maximum contrast is what keeps small
-	-- dark-on-gold labels legible.
+	-- LEGACY, currently unused: dark text for bright-yellow fills. Gold
+	-- fills were removed game-wide (see Accent's comment), so nothing needs
+	-- dark-on-bright text anymore - kept only so stale Hud modules in a
+	-- partially-synced Studio session don't hit a nil color.
 	TextOnAccent = Color3.fromRGB(24, 19, 3),
 	Success = Color3.fromRGB(56, 218, 112),
 	Danger = Color3.fromRGB(255, 84, 90),
@@ -54,24 +65,19 @@ Theme.Colors = {
 }
 
 Theme.Fonts = {
-	-- Typography rules (the whole game follows these three):
-	--   Header (FredokaOne) - the display font. Menu titles, big moment text
-	--     (countdown, winner name, unlock titles), and standalone NUMBERS
-	--     (timers, coin counts, stat values). Never below 18px - at small
-	--     sizes its heavy rounded strokes close up and become hard to read
-	--     (which is why buttons don't use it).
-	--   Body (GothamBold) - everything interactive and every normal label:
-	--     ALL buttons, row titles, chips, badges, body copy.
-	--   Regular (Gotham) - captions and sub-labels (prices, categories,
-	--     descriptions, hints).
-	Header = Enum.Font.FredokaOne,
-	Body = Enum.Font.GothamBold,
-	Regular = Enum.Font.Gotham,
-	-- Dark-on-bright text (gold buttons, selected tab pills): GothamBold's
-	-- heavy strokes close up against a bright fill and read as an over-bold
-	-- smear at button sizes - the medium weight stays crisp there. Light
-	-- text on dark fills keeps Body.
-	BodyOnAccent = Enum.Font.GothamMedium,
+	-- ONE font game-wide, NO exceptions: GothamBold - the same font as the
+	-- sidebar's buttons (the "Stats button font"), applied to every custom
+	-- GUI and to the server-built world text (leaderboards, END marker,
+	-- nameplates). FredokaOne, Gotham-regular, GothamMedium and GothamBlack
+	-- are all retired by explicit request ("everything uniform, same
+	-- style"); hierarchy comes from SIZE and COLOR only.
+	-- The role names survive so call sites keep declaring intent (title vs
+	-- body vs caption vs dark-on-bright) and a future reskin can split them
+	-- again - but every one of them resolves to the same font today.
+	Header = Enum.Font.GothamBold, -- menu titles, big moment text, standalone numbers
+	Body = Enum.Font.GothamBold, -- ALL buttons, row titles, chips, badges, body copy
+	Regular = Enum.Font.GothamBold, -- captions and sub-labels (muted color + smaller size carry the hierarchy)
+	BodyOnAccent = Enum.Font.GothamBold, -- dark text on bright fills (gold buttons, selected tab pills)
 }
 
 Theme.CornerRadius = UDim.new(0, 14)
@@ -229,9 +235,10 @@ function Theme.StyleActionButton(button: GuiButton, backgroundColor: Color3, tex
 	button.BackgroundColor3 = backgroundColor
 	button.BackgroundTransparency = 0
 	button.BorderSizePixel = 0
-	-- Readability: dark-on-bright buttons drop to the medium weight (see
-	-- Fonts.BodyOnAccent) - bold-on-gold was the "text too bold to read"
-	-- complaint.
+	-- BodyOnAccent = Body today (one uniform font game-wide, by request);
+	-- the role split survives in case dark-on-bright ever needs its own
+	-- weight again (bold-on-gold was once a "text too bold to read"
+	-- complaint - if that resurfaces, this is the knob).
 	button.Font = if textColor == Theme.Colors.TextOnAccent then Theme.Fonts.BodyOnAccent else Theme.Fonts.Body
 	button.TextColor3 = textColor or Color3.new(1, 1, 1)
 
@@ -530,9 +537,13 @@ function Theme.CreateTabBar(parent: Instance, tabs: { { Id: string, Label: strin
 			local selected = id == tabId
 			button.BackgroundColor3 = if selected then accentColor else Theme.Colors.PanelBackgroundLight
 			button:SetAttribute("ThemeHoverBaseColor", button.BackgroundColor3)
-			button.TextColor3 = if selected then Theme.Colors.TextOnAccent else Theme.Colors.TextMuted
-			-- Medium weight on the bright selected pill (bold-on-gold at
-			-- tab sizes is the worst readability case in the game).
+			-- White on the selected pill: no menu passes a bright-yellow
+			-- accent anymore (gold fills are banned), so the dark
+			-- TextOnAccent treatment is no longer needed here.
+			button.TextColor3 = if selected then Theme.Colors.Text else Theme.Colors.TextMuted
+			-- BodyOnAccent = Body today (uniform font); the role is kept so
+			-- the bright selected pill can get its own weight again if the
+			-- old bold-on-gold readability complaint ever resurfaces.
 			button.Font = if selected then Theme.Fonts.BodyOnAccent else Theme.Fonts.Body
 		end
 	end

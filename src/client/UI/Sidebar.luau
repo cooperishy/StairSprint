@@ -43,7 +43,7 @@ local CURRENCY_HEIGHT = 52
 local BUTTON_DEFS = {
 	-- "Shop" is the historical slot id (LuckyRollController registers it);
 	-- the player-facing identity is the Lucky Roll menu.
-	{ Id = "Shop", Icon = "🎲", Label = "LUCKY ROLL", Color = Theme.Colors.Accent, TextColor = Theme.Colors.TextOnAccent },
+	{ Id = "Shop", Icon = "🎲", Label = "LUCKY ROLL", Color = Theme.Colors.AccentFill }, -- fuchsia + default white text (was gold + dark text: unreadable, and yellow fills are banned)
 	-- The Robux shop (RobuxShopController registers it - same menu the
 	-- currency card's "+" opens). Rainbow = the "+" button's premium
 	-- treatment, marking the two monetization entry points identically.

@@ -79,7 +79,7 @@ local function build()
 	barFill = Instance.new("Frame")
 	barFill.Name = "BarFill"
 	barFill.Size = UDim2.new(0, 0, 1, 0)
-	barFill.BackgroundColor3 = Theme.Colors.Accent
+	barFill.BackgroundColor3 = Theme.Colors.AccentFill -- was gold: yellow GUI backgrounds are banned
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBackground
 

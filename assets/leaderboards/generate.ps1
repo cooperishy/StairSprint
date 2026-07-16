@@ -42,7 +42,7 @@ function Build-Rows([string]$accent) {
                     "Position": { "UDim2": [[0.01, 0], [0.1, 0]] },
                     "Size": { "UDim2": [[0.09, 0], [0.8, 0]] },
                     "BackgroundTransparency": 1,
-                    "Font": "FredokaOne",
+                    "Font": "GothamBold",
                     "TextScaled": true,
                     "TextColor3": $rankColor,
                     "Text": "$rank"
@@ -87,7 +87,7 @@ function Build-Rows([string]$accent) {
                     "Position": { "UDim2": [[0.98, 0], [0.12, 0]] },
                     "Size": { "UDim2": [[0.24, 0], [0.76, 0]] },
                     "BackgroundTransparency": 1,
-                    "Font": "FredokaOne",
+                    "Font": "GothamBold",
                     "TextScaled": true,
                     "TextXAlignment": "Right",
                     "TextColor3": $accent,

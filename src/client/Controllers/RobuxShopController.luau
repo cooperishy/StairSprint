@@ -63,11 +63,14 @@ function RobuxShopController.Init()
 		table.insert(gamepassItems, {
 			Id = pass.Id,
 			Name = pass.Name,
-			-- The Benefits line doubles as the row's "what am I buying"
-			-- description, so players see exactly what a pass includes
-			-- (e.g. the Rainbow Cosmetic Pack's full cosmetic list) BEFORE
+			-- Blurb is the short card line; Benefits (the long version) still
+			-- backs it up so players always see WHY they're buying BEFORE
 			-- Roblox's purchase dialog opens.
-			Description = pass.Benefits,
+			Description = pass.Blurb or pass.Benefits,
+			ImageId = pass.ImageId, -- image asset id, NEVER the gamepass id
+			Icon = pass.Icon,
+			Featured = pass.Featured == true, -- POPULAR section, gold highlight
+			Badge = "PERMANENT",
 			PriceText = "R$",
 			OnAction = function()
 				promptOrComingSoon(pass.GamepassId, function()
@@ -84,9 +87,17 @@ function RobuxShopController.Init()
 		-- lives behind the Lucky Roll menu's PREMIUM button) stay out of this
 		-- list so the same thing isn't purchasable from two places.
 		if not product.HideInRobuxShop then
+			local isBoost = product.Kind == "TemporaryBoost"
 			table.insert(productItems, {
 				Id = product.Id,
 				Name = product.Name,
+				Description = product.Description,
+				ImageId = product.ImageId, -- image asset id, NEVER the product id
+				Icon = if product.Kind == "Coins" then "Coin" else "⚡", -- "Coin" = the vector coin icon
+				-- Consumables must never read as permanent: badge + section
+				-- keep them visually apart from the gamepass cards.
+				Badge = if isBoost then "TEMPORARY" else "INSTANT",
+				Section = if isBoost then "Boosts" else "Coins",
 				PriceText = "R$",
 				OnAction = function()
 					promptOrComingSoon(product.ProductId, function()

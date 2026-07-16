@@ -37,9 +37,11 @@
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
+local RarityConfig = require(Shared:WaitForChild("Config"):WaitForChild("RarityConfig"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 
 local RoundService = require(script.Parent:WaitForChild("RoundService"))
@@ -107,6 +109,65 @@ local function toRange(value: any, defaultMin: number, defaultMax: number): Numb
 	return NumberRange.new(defaultMin, defaultMax)
 end
 
+-- // Rarity treatment ladder
+--
+-- RarityConfig.INFO[rarity].Tier (1-6, equal to the rarity's index in ORDER)
+-- drives how much automatic in-world treatment an equipped item gets, on top
+-- of whatever its Visual table declares. The thresholds ARE the hierarchy:
+--   4+ (Legendary)  nameplate shimmer sweeps, larger title text, stronger
+--                   stroke, taller trail ribbon
+--   5+ (Mythic)     animated gradient drift, larger nameplate text, longer
+--                   plate draw distance, rarity-colored plate dust, tallest
+--                   trail ribbon
+--   6  (Exclusive)  a deliberately DIFFERENT look, not "more Mythic": clean
+--                   badge title (largest text, no guillemets), breathing
+--                   glow stroke, accent underline
+local TIER_LEGENDARY = 4
+local TIER_MYTHIC = 5
+local TIER_EXCLUSIVE = 6
+
+local function rarityTier(item: any): number
+	local info = item and RarityConfig.INFO[item.Rarity]
+	return (info and info.Tier) or 1
+end
+
+-- Per-tier trail geometry/presence defaults (an item's own Visual.Lifetime /
+-- LightEmission still override). Tuned so each rarity step is obvious from
+-- the SILHOUETTE alone, before color or layers even register: every step up
+-- is taller, longer-tailed, more solid, and glowier - and Common is
+-- deliberately modest so the gap to a Mythic is unmistakable at a glance.
+--   Alpha = { fresh edge, old tail } -> the ribbon's Transparency fade
+--   (an unset Trail renders at a uniform 0.5 - low tiers are now wispier
+--   than that default, high tiers far more solid).
+local TRAIL_TIER_DEFAULTS = {
+	[1] = { HalfHeight = 0.8, Lifetime = 0.65, LightEmission = 0.35, Alpha = { 0.5, 1 } },
+	[2] = { HalfHeight = 1, Lifetime = 1.05, LightEmission = 0.6, Alpha = { 0.4, 0.95 } },
+	[3] = { HalfHeight = 1.08, Lifetime = 1.3, LightEmission = 0.75, Alpha = { 0.3, 0.88 } },
+	[4] = { HalfHeight = 1.2, Lifetime = 1.8, LightEmission = 0.9, Alpha = { 0.2, 0.8 } },
+	[5] = { HalfHeight = 1.38, Lifetime = 2.3, LightEmission = 1, Alpha = { 0.1, 0.7 } },
+	[6] = { HalfHeight = 1.38, Lifetime = 2.3, LightEmission = 1, Alpha = { 0.1, 0.7 } },
+}
+
+-- Aura presence scales with rarity: particle size multiplies fully and
+-- outward reach at ~60% of the factor, so a high-tier aura occupies visibly
+-- more SPACE around the wearer without turning into a particle blizzard
+-- (Rate deliberately never scales - density is noise, footprint is presence).
+local AURA_TIER_SCALE = { [1] = 1, [2] = 1.1, [3] = 1.25, [4] = 1.45, [5] = 1.65, [6] = 1.75 }
+
+-- Looping presentation tween (gradient shimmer/drift, aura sweep spin, glow
+-- breathing) that dies WITH its visual: an infinite tween keeps simulating -
+-- and replicating - forever even after its target instance is destroyed, so
+-- every looped tween is cancelled by the Destroying of the plate/attachment
+-- it animates. All rebuild paths (respawn, re-equip, leave) funnel through
+-- Destroy, so nothing leaks a tween per respawn.
+local function startLoopedTween(host: Instance, target: Instance, info: TweenInfo, props: { [string]: any })
+	local tween = TweenService:Create(target, info, props)
+	host.Destroying:Connect(function()
+		tween:Cancel()
+	end)
+	tween:Play()
+end
+
 -- PointLight from a Visual.Light table ({ Color, Brightness, Range }).
 local function buildLight(parent: Instance, name: string, def: { [string]: any })
 	local light = Instance.new("PointLight")
@@ -133,6 +194,7 @@ local TRAIL_NAMES = {
 	"EquippedTrailCoreAttachment0",
 	"EquippedTrailCoreAttachment1",
 	"EquippedTrailLight",
+	"EquippedTrailSparkle", -- attachment; its emitter dies with it
 }
 
 local function clearTrail(root: BasePart)
@@ -179,11 +241,19 @@ local function applyTrail(player: Player, character: Model)
 	end
 
 	local visual = item.Visual or {}
+	local tier = rarityTier(item)
+	local tierDefaults = TRAIL_TIER_DEFAULTS[math.clamp(tier, 1, 6)]
+	local lifetime = visual.Lifetime or tierDefaults.Lifetime
 
-	local trail = buildTrailLayer(root, "EquippedTrail", 1)
+	local trail = buildTrailLayer(root, "EquippedTrail", tierDefaults.HalfHeight)
 	trail.Color = itemColorSequence(item)
-	trail.Lifetime = visual.Lifetime or 1
-	trail.LightEmission = visual.LightEmission or 0.5
+	trail.Lifetime = lifetime
+	trail.LightEmission = visual.LightEmission or tierDefaults.LightEmission
+	trail.Transparency = NumberSequence.new(tierDefaults.Alpha[1], tierDefaults.Alpha[2])
+	-- Ribbons are flat planes: viewed edge-on (the usual over-the-shoulder
+	-- camera looking DOWN a spiral staircase) they collapse into a hairline.
+	-- FaceCamera keeps every trail full-width from every angle.
+	trail.FaceCamera = true
 	if visual.Taper then
 		trail.WidthScale = NumberSequence.new(1, 0)
 	end
@@ -191,11 +261,12 @@ local function applyTrail(player: Player, character: Model)
 	-- Bright inner core: a second, thinner trail in a hot solid color -
 	-- what makes Epic+ trails read as layered instead of tinted.
 	if visual.Core then
-		local core = buildTrailLayer(root, "EquippedTrailCore", 0.45)
+		local core = buildTrailLayer(root, "EquippedTrailCore", tierDefaults.HalfHeight * 0.45)
 		core.Color = ColorSequence.new(visual.Core)
-		core.Lifetime = (visual.Lifetime or 1) * 0.65
+		core.Lifetime = lifetime * 0.65
 		core.LightEmission = 1
 		core.Transparency = NumberSequence.new(0.15, 1)
+		core.FaceCamera = true
 		if visual.Taper then
 			core.WidthScale = NumberSequence.new(1, 0)
 		end
@@ -204,6 +275,27 @@ local function applyTrail(player: Player, character: Model)
 	-- Legendary/Mythic trails cast real light on the world around the runner.
 	if visual.Light then
 		buildLight(root, "EquippedTrailLight", visual.Light)
+	end
+
+	-- Sparkle (true|Color3): drifting shards that peel off the ribbon and
+	-- sink behind the runner - the Mythic/Exclusive trail signature.
+	if visual.Sparkle then
+		local sparkle = Instance.new("Attachment")
+		sparkle.Name = "EquippedTrailSparkle"
+		sparkle.Parent = root
+
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Color = if typeof(visual.Sparkle) == "Color3"
+			then ColorSequence.new(visual.Sparkle)
+			else itemColorSequence(item)
+		emitter.LightEmission = 1
+		emitter.Size = NumberSequence.new(0.16, 0)
+		emitter.Lifetime = NumberRange.new(0.7, 1.3)
+		emitter.Rate = 7
+		emitter.Speed = NumberRange.new(0.5, 1.2)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Acceleration = Vector3.new(0, -2, 0)
+		emitter.Parent = sparkle
 	end
 end
 
@@ -243,6 +335,7 @@ local function applyRainbowRoundTrail(character: Model)
 	trail.Color = RAINBOW_SEQUENCE
 	trail.Lifetime = 0.8
 	trail.LightEmission = 0.8
+	trail.FaceCamera = true
 end
 
 -- AdminService flips this on/off with the Rainbow Round global event.
@@ -258,7 +351,14 @@ function ShopService.SetGlobalRainbowTrails(enabled: boolean)
 end
 
 local AURA_NAME = "EquippedAura"
+-- Structural aura layers live in their own root-level attachments (an
+-- Attachment can only parent to a BasePart), cleaned up alongside the main
+-- aura by name.
+local AURA_SWEEP_NAME = "EquippedAuraSweep"
+local AURA_HALO_NAME = "EquippedAuraHalo"
+local AURA_ATTACHMENT_NAMES = { AURA_NAME, AURA_SWEEP_NAME, AURA_HALO_NAME }
 local NAME_TAG_NAME = "EquippedNameTag"
+local NAME_TAG_DUST_NAME = "EquippedNameTagDust"
 
 local function equippedItem(player: Player, category: string)
 	local data = PlayerDataService.Get(player)
@@ -267,15 +367,22 @@ local function equippedItem(player: Player, category: string)
 end
 
 -- One ambient emitter with the aura vocabulary's fields; layered emitters
--- (Visual.Extra) and the Twinkle overlay run through the same builder.
-local function buildAuraEmitter(parent: Instance, colorSequence: ColorSequence, visual: { [string]: any }): ParticleEmitter
+-- (Visual.Extra), the Twinkle overlay, and the Sweep/Halo structural layers
+-- all run through the same builder. `scale` is the rarity presence factor
+-- (AURA_TIER_SCALE): particle size multiplies fully, outward reach (Speed)
+-- at 60% of it, Rate never - footprint grows, noise doesn't.
+local function buildAuraEmitter(parent: Instance, colorSequence: ColorSequence, visual: { [string]: any }, scale: number?): ParticleEmitter
+	local sizeScale = scale or 1
+	local reachScale = 1 + (sizeScale - 1) * 0.6
+	local speed = toRange(visual.Speed, 1.5, 3)
+
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Color = colorSequence
 	emitter.LightEmission = visual.LightEmission or 0.7
-	emitter.Size = NumberSequence.new(visual.Size or 0.5, visual.SizeEnd or 0)
+	emitter.Size = NumberSequence.new((visual.Size or 0.5) * sizeScale, (visual.SizeEnd or 0) * sizeScale)
 	emitter.Lifetime = toRange(visual.Lifetime, 1, 1.6)
 	emitter.Rate = visual.Rate or 10
-	emitter.Speed = toRange(visual.Speed, 1.5, 3)
+	emitter.Speed = NumberRange.new(speed.Min * reachScale, speed.Max * reachScale)
 	emitter.SpreadAngle = Vector2.new(180, 180)
 	emitter.Acceleration = Vector3.new(0, if visual.Rise ~= nil then visual.Rise else 3, 0)
 	emitter.Parent = parent
@@ -288,9 +395,11 @@ local function applyAura(player: Player, character: Model)
 		return
 	end
 
-	local existing = root:FindFirstChild(AURA_NAME)
-	if existing then
-		existing:Destroy()
+	for _, name in ipairs(AURA_ATTACHMENT_NAMES) do
+		local existing = root:FindFirstChild(name)
+		if existing then
+			existing:Destroy()
+		end
 	end
 
 	local item = equippedItem(player, "Aura")
@@ -299,12 +408,15 @@ local function applyAura(player: Player, character: Model)
 	end
 
 	local visual = item.Visual or {}
+	-- The rarity presence factor: every layer of a high-tier aura is bigger
+	-- and reaches farther than the same config numbers on a low tier.
+	local scale = AURA_TIER_SCALE[math.clamp(rarityTier(item), 1, 6)]
 
 	local attachment = Instance.new("Attachment")
 	attachment.Name = AURA_NAME
 	attachment.Parent = root
 
-	buildAuraEmitter(attachment, itemColorSequence(item), visual)
+	buildAuraEmitter(attachment, itemColorSequence(item), visual, scale)
 
 	-- White star-sparkle overlay (or a custom Color3) - the "premium dust"
 	-- layer on high-rarity auras.
@@ -317,13 +429,64 @@ local function applyAura(player: Player, character: Model)
 			Lifetime = { 0.6, 1.2 },
 			LightEmission = 1,
 			Rise = 1,
-		})
+		}, scale)
 	end
 
 	-- Additional handcrafted layers (sparks over magma, stars over galaxy...).
 	for _, layer in ipairs(visual.Extra or {}) do
 		local layerColors = if layer.Colors then colorsToSequence(layer.Colors) else itemColorSequence(item)
-		buildAuraEmitter(attachment, layerColors, layer)
+		buildAuraEmitter(attachment, layerColors, layer, scale)
+	end
+
+	-- Sweep: a tight particle jet on a slowly spinning pivot - reads as
+	-- orbiting streams / galaxy arms. Structure that no amount of raw Rate
+	-- buys, which is exactly how Mythic separates from Legendary.
+	if visual.Sweep then
+		local sweep = visual.Sweep
+		local pivot = Instance.new("Attachment")
+		pivot.Name = AURA_SWEEP_NAME
+		pivot.Position = Vector3.new(0, sweep.Height or 0.4, 0)
+		pivot.Parent = root
+
+		local colorSeq = if sweep.Colors then colorsToSequence(sweep.Colors) else itemColorSequence(item)
+		-- Scale widens the arm's radius too (radius = speed x lifetime).
+		local emitter = buildAuraEmitter(pivot, colorSeq, {
+			Size = sweep.Size or 0.26,
+			Rate = sweep.Rate or 14,
+			Speed = sweep.Speed or { 4.5, 5.5 },
+			Lifetime = sweep.Lifetime or { 0.7, 1.1 },
+			LightEmission = sweep.LightEmission or 1,
+			Rise = 0,
+		}, scale)
+		emitter.SpreadAngle = Vector2.new(8, 8) -- tight beam; the spin does the shaping
+		emitter.EmissionDirection = Enum.NormalId.Front
+
+		-- Orientation is a Vector3, so the tween lerps it NUMERICALLY through
+		-- 90/180/270 (no quaternion shortest-path snap-back), and the 0 -> 360
+		-- loop wraps exactly where it started.
+		startLoopedTween(pivot, pivot, TweenInfo.new(sweep.Period or 2.6, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), {
+			Orientation = Vector3.new(0, 360, 0),
+		})
+	end
+
+	-- Halo: a hovering cluster above the head - crowns, coronas, star rings.
+	-- The head-level silhouette reads across the whole lobby.
+	if visual.Halo then
+		local halo = visual.Halo
+		local anchor = Instance.new("Attachment")
+		anchor.Name = AURA_HALO_NAME
+		anchor.Position = Vector3.new(0, halo.Height or 3.2, 0)
+		anchor.Parent = root
+
+		local colorSeq = if halo.Colors then colorsToSequence(halo.Colors) else itemColorSequence(item)
+		buildAuraEmitter(anchor, colorSeq, {
+			Size = halo.Size or 0.24,
+			Rate = halo.Rate or 10,
+			Speed = halo.Speed or { 0.1, 0.35 },
+			Lifetime = halo.Lifetime or { 0.9, 1.5 },
+			LightEmission = halo.LightEmission or 1,
+			Rise = halo.Rise or 0.15,
+		}, scale)
 	end
 
 	if visual.Light then
@@ -331,12 +494,74 @@ local function applyAura(player: Player, character: Model)
 	end
 end
 
+-- // Nameplate premium treatments (all rarity-tier driven, all presentation)
+
+-- A white highlight band that periodically sweeps across a nameplate label -
+-- the "polished metal" read on Legendary+ text. Implemented as a transparent
+-- overlay label whose UIGradient window loops its Offset; it lives inside the
+-- label it highlights, so it (and its tween, via startLoopedTween) dies with
+-- the plate.
+local function addTextShimmer(plate: BillboardGui, label: TextLabel, sweepSeconds: number, restSeconds: number)
+	local overlay = Instance.new("TextLabel")
+	overlay.Name = "Shimmer"
+	overlay.Size = UDim2.new(1, 0, 1, 0)
+	overlay.BackgroundTransparency = 1
+	overlay.Font = label.Font
+	overlay.TextSize = label.TextSize
+	overlay.Text = label.Text
+	overlay.TextColor3 = Color3.new(1, 1, 1)
+	overlay.TextStrokeTransparency = 1
+	overlay.ZIndex = label.ZIndex + 1
+
+	local band = Instance.new("UIGradient")
+	band.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.42, 1),
+		NumberSequenceKeypoint.new(0.5, 0.2),
+		NumberSequenceKeypoint.new(0.58, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	band.Offset = Vector2.new(-1, 0)
+	band.Parent = overlay
+	overlay.Parent = label
+
+	-- DelayTime re-applies between repeats, so the band rests between sweeps
+	-- instead of strobing.
+	startLoopedTween(plate, band, TweenInfo.new(sweepSeconds, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, restSeconds), {
+		Offset = Vector2.new(1, 0),
+	})
+end
+
+-- Slow side-to-side drift on a text gradient (Mythic+): the colors visibly
+-- MOVE through the letters instead of sitting still.
+local function addGradientDrift(plate: BillboardGui, gradient: UIGradient)
+	gradient.Offset = Vector2.new(-0.25, 0)
+	startLoopedTween(plate, gradient, TweenInfo.new(2.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		Offset = Vector2.new(0.25, 0),
+	})
+end
+
+-- Breathing colored halo around the letterforms - the Exclusive signature.
+-- A UIStroke on a TextLabel outlines the TEXT (Contextual mode), and renders
+-- alongside the built-in dark TextStroke, which stays on for readability.
+local function addGlowStroke(plate: BillboardGui, label: TextLabel, color: Color3)
+	local glow = Instance.new("UIStroke")
+	glow.Color = color
+	glow.Thickness = 1.6
+	glow.Transparency = 0.3
+	glow.Parent = label
+	startLoopedTween(plate, glow, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		Transparency = 0.62,
+	})
+end
+
 -- Custom overhead nameplate: EVERY character always gets one showing the
 -- player's username (Roblox's default name display is always hidden so the
 -- two never stack, and every player's tag looks consistent). Cosmetics only
 -- ENHANCE it: an equipped NameColor tints (or gradients) the username, an
 -- equipped Title adds a second line under it - neither is required for the
--- plate to exist.
+-- plate to exist. High-rarity items climb the treatment ladder documented at
+-- rarityTier() - shimmer, drift, glow, dust - all automatic from Rarity.
 --
 -- The plate is deliberately parented to HumanoidRootPart, NOT Head: on join
 -- the character spawns as a stock rig and Roblox applies the player's avatar
@@ -355,6 +580,10 @@ local function applyNameTag(player: Player, character: Model)
 	if existing then
 		existing:Destroy()
 	end
+	local existingDust = root:FindFirstChild(NAME_TAG_DUST_NAME)
+	if existingDust then
+		existingDust:Destroy()
+	end
 	-- Also clear a plate a previous version may have left on the Head.
 	local head = character:FindFirstChild("Head")
 	local stale = head and head:FindFirstChild(NAME_TAG_NAME)
@@ -364,60 +593,155 @@ local function applyNameTag(player: Player, character: Model)
 
 	local titleItem = equippedItem(player, "Title")
 	local colorItem = equippedItem(player, "NameColor")
+	local nameTier = rarityTier(colorItem)
+	local titleTier = rarityTier(titleItem)
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = NAME_TAG_NAME
-	billboard.Size = UDim2.new(0, 200, 0, 46)
-	billboard.StudsOffset = Vector3.new(0, 3.4, 0) -- root-relative: same spot above the head as the old head-relative 1.9
-	billboard.MaxDistance = 80
+	billboard.Size = UDim2.new(0, 220, 0, 72)
+	billboard.StudsOffset = Vector3.new(0, 3.6, 0) -- root-relative: just above the head
+	-- Mythic/Exclusive plates read from farther away - "spot the chase
+	-- cosmetic across the lobby" is part of the prestige.
+	billboard.MaxDistance = if math.max(nameTier, titleTier) >= TIER_MYTHIC then 120 else 80
 	billboard.LightInfluence = 0 -- names stay readable through Darkness/fog events
 	billboard.Parent = root
 
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(1, 0, 0, 24)
+	nameLabel.Name = "PlayerName"
+	nameLabel.Position = UDim2.new(0, 0, 0, 2)
+	nameLabel.Size = UDim2.new(1, 0, 0, 26)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = 18
+	-- Scale as hierarchy: a Mythic+ name is a touch larger than everyone
+	-- else's, never billboard-huge.
+	nameLabel.TextSize = if nameTier >= TIER_MYTHIC then 20 else 18
 	nameLabel.TextStrokeColor3 = Color3.fromRGB(16, 16, 22)
-	nameLabel.TextStrokeTransparency = 0.2
+	nameLabel.TextStrokeTransparency = if nameTier >= TIER_LEGENDARY then 0.1 else 0.2
 	nameLabel.Text = player.Name
 	-- A TextLabel's color is a single Color3, but a UIGradient multiplies it -
 	-- so gradient/rainbow names are white text under a spectrum gradient.
+	local nameGradient: UIGradient? = nil
 	if colorItem and colorItem.Rainbow then
 		nameLabel.TextColor3 = Color3.new(1, 1, 1)
-		local rainbow = Instance.new("UIGradient")
-		rainbow.Color = RAINBOW_SEQUENCE
-		rainbow.Parent = nameLabel
+		nameGradient = Instance.new("UIGradient")
+		nameGradient.Color = RAINBOW_SEQUENCE
+		nameGradient.Parent = nameLabel
 	elseif colorItem and colorItem.Gradient then
 		nameLabel.TextColor3 = Color3.new(1, 1, 1)
-		local gradient = Instance.new("UIGradient")
-		gradient.Color = colorsToSequence(colorItem.Gradient)
-		gradient.Parent = nameLabel
+		nameGradient = Instance.new("UIGradient")
+		nameGradient.Color = colorsToSequence(colorItem.Gradient)
+		nameGradient.Parent = nameLabel
 	else
 		nameLabel.TextColor3 = (colorItem and colorItem.Color) or Color3.new(1, 1, 1)
 	end
 	nameLabel.Parent = billboard
 
+	-- Name treatment ladder: Legendary shimmers, Mythic's gradient visibly
+	-- drifts, Exclusive breathes a colored glow.
+	if nameTier >= TIER_LEGENDARY then
+		addTextShimmer(billboard, nameLabel, 1.1, 2.6)
+	end
+	if nameTier >= TIER_MYTHIC and nameGradient then
+		addGradientDrift(billboard, nameGradient)
+	end
+	if nameTier >= TIER_EXCLUSIVE then
+		addGlowStroke(billboard, nameLabel, (colorItem and colorItem.Color) or RarityConfig.INFO.Exclusive.Color)
+	end
+
 	if titleItem then
 		local titleLabel = Instance.new("TextLabel")
-		titleLabel.Position = UDim2.new(0, 0, 0, 24)
-		titleLabel.Size = UDim2.new(1, 0, 0, 18)
+		titleLabel.Name = "Title"
+		titleLabel.Position = UDim2.new(0, 0, 0, 30)
+		titleLabel.Size = UDim2.new(1, 0, 0, 24)
 		titleLabel.BackgroundTransparency = 1
+		-- ONE font game-wide (the universal-font rule): GothamBold at every
+		-- tier. The rarity ladder is SIZE-only here - Exclusive's identity
+		-- rides on size + glow + underline + no guillemets, never a
+		-- different typeface or weight.
 		titleLabel.Font = Enum.Font.GothamBold
-		titleLabel.TextSize = 13
+		if titleTier >= TIER_EXCLUSIVE then
+			titleLabel.TextSize = 18
+		elseif titleTier >= TIER_MYTHIC then
+			titleLabel.TextSize = 16
+		elseif titleTier >= TIER_LEGENDARY then
+			titleLabel.TextSize = 14
+		else
+			titleLabel.TextSize = 13
+		end
 		titleLabel.TextStrokeColor3 = Color3.fromRGB(16, 16, 22)
-		titleLabel.TextStrokeTransparency = 0.2
-		titleLabel.Text = "« " .. titleItem.Name .. " »"
+		titleLabel.TextStrokeTransparency = if titleTier >= TIER_LEGENDARY then 0.1 else 0.2
+		-- Exclusive titles drop the guillemets: a clean handcrafted badge,
+		-- not a quoted nickname like everyone else's.
+		titleLabel.Text = if titleTier >= TIER_EXCLUSIVE then titleItem.Name else "« " .. titleItem.Name .. " »"
+
+		local titleGradient: UIGradient? = nil
 		if titleItem.TitleGradient then
 			titleLabel.TextColor3 = Color3.new(1, 1, 1)
-			local gradient = Instance.new("UIGradient")
-			gradient.Color = colorsToSequence(titleItem.TitleGradient)
-			gradient.Parent = titleLabel
+			titleGradient = Instance.new("UIGradient")
+			titleGradient.Color = colorsToSequence(titleItem.TitleGradient)
+			titleGradient.Parent = titleLabel
 		else
 			titleLabel.TextColor3 = titleItem.TitleColor or Color3.fromRGB(255, 200, 40)
 		end
 		titleLabel.Parent = billboard
+
+		if titleTier >= TIER_LEGENDARY then
+			-- Deliberately slower and later than the name shimmer so the two
+			-- sweeps never fire in lockstep.
+			addTextShimmer(billboard, titleLabel, 1.3, 3.4)
+		end
+		if titleTier >= TIER_MYTHIC and titleGradient then
+			addGradientDrift(billboard, titleGradient)
+		end
+		if titleTier >= TIER_EXCLUSIVE then
+			local exclusiveColor = RarityConfig.INFO.Exclusive.Color
+			addGlowStroke(billboard, titleLabel, exclusiveColor)
+
+			-- Mint underline bar with faded ends: the Exclusive "badge" cue.
+			local underline = Instance.new("Frame")
+			underline.Name = "ExclusiveUnderline"
+			underline.AnchorPoint = Vector2.new(0.5, 0)
+			underline.Position = UDim2.new(0.5, 0, 0, 56)
+			underline.Size = UDim2.new(0, 90, 0, 2)
+			underline.BackgroundColor3 = exclusiveColor
+			underline.BorderSizePixel = 0
+			underline.Parent = billboard
+
+			local fade = Instance.new("UIGradient")
+			fade.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fade.Parent = underline
+		end
+	end
+
+	-- Plate dust: a whisper of rarity-colored sparkle drifting around the
+	-- name area - only for Mythic/Exclusive name-area cosmetics, and colored
+	-- by RARITY (not item) so the tier itself is what onlookers recognize.
+	local dustTier = math.max(nameTier, titleTier)
+	if dustTier >= TIER_MYTHIC then
+		local rarityName = RarityConfig.ORDER[dustTier]
+		local rarityInfo = rarityName and RarityConfig.INFO[rarityName]
+		local dustColor = (rarityInfo and rarityInfo.Color) or Color3.new(1, 1, 1)
+
+		local dust = Instance.new("Attachment")
+		dust.Name = NAME_TAG_DUST_NAME
+		dust.Position = Vector3.new(0, 3.5, 0)
+		dust.Parent = root
+
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Color = ColorSequence.new(Color3.new(1, 1, 1), dustColor)
+		emitter.LightEmission = 1
+		emitter.Size = NumberSequence.new(0.14, 0)
+		emitter.Lifetime = NumberRange.new(1, 1.5)
+		emitter.Rate = 3 -- a whisper, deliberately
+		emitter.Speed = NumberRange.new(0.25, 0.6)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Acceleration = Vector3.new(0, 0.5, 0)
+		emitter.Parent = dust
 	end
 end
 

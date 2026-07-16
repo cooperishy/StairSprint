@@ -31,18 +31,44 @@
 --   Visual  - per-category detail table:
 --     Trail:   Lifetime, LightEmission, Taper (width fades to 0),
 --              Core = Color3 (thin bright inner trail), Light = { Color,
---              Brightness, Range } (PointLight riding the character)
+--              Brightness, Range } (PointLight riding the character),
+--              Sparkle = true|Color3 (drifting shards peeling off the
+--              ribbon - the Mythic/Exclusive trail signature)
 --     Aura:    Rate, Size, SizeEnd, Speed = {min,max}, Lifetime = {min,max},
 --              Rise (Y drift; negative sinks), LightEmission,
 --              Twinkle = true|Color3 (white star sparkle layer),
 --              Light = { Color, Brightness, Range },
 --              Extra = { {Colors=?, Rate=?, Size=?, Speed=?, Lifetime=?,
---                         Rise=?}, ... } additional layered emitters
+--                         Rise=?}, ... } additional layered emitters,
+--              Sweep = { Period?, Height?, Rate?, Size?, Speed?, Lifetime?,
+--                        Colors?, LightEmission? } - a tight jet on a
+--                        spinning pivot: orbiting streams / galaxy arms,
+--              Halo = { Height?, Rate?, Size?, Speed?, Lifetime?, Colors?,
+--                       Rise?, LightEmission? } - a hovering cluster above
+--                       the head: crowns, coronas, star rings
 --     Jump/Respawn: Count, Size, Speed = {min,max}, Lifetime = {min,max}
 --     Victory: Rate, Size, Speed = {min,max}, Lifetime = {min,max}
 --   TitleColor / TitleGradient - Title text tint (gradient = classy)
 --   Gradient - NameColor multi-stop UIGradient (white text underneath,
 --              same trick as Rainbow names)
+--
+-- On TOP of the per-item Visual, ShopService applies an automatic
+-- rarity-tier treatment ladder (RarityConfig.INFO[rarity].Tier):
+--   Trails: per-tier GEOMETRY defaults (TRAIL_TIER_DEFAULTS) - ribbon
+--     height, tail length, solidity (transparency fade), and glow all climb
+--     with rarity, so the silhouette alone says the tier. A Common streak is
+--     deliberately short/wispy; a Mythic ribbon is tall, long, and solid.
+--     Items only need Lifetime/LightEmission here to deviate from their
+--     tier's default.
+--   Auras: a presence scale (AURA_TIER_SCALE, 1x Common -> 1.75x Exclusive)
+--     multiplies every layer's particle size (and outward reach at 60%) -
+--     high tiers occupy visibly more space on the SAME config numbers. Rate
+--     never scales: footprint is presence, density is noise.
+--   Nameplate: Legendary+ text shimmers, Mythic+ gradients drift / plates
+--     grow slightly, draw farther, and trail rarity-colored dust, and
+--     Exclusive gets the handcrafted badge look (display font, breathing
+--     mint glow, underline, no guillemets). Titles and NameColors need NO
+--     config fields for any of that - just the Rarity.
 
 return {
 	ITEMS = {
@@ -106,15 +132,20 @@ return {
 				Light = { Color = Color3.fromRGB(255, 225, 120), Brightness = 1.4, Range = 10 } } },
 
 		-- Mythic: the rarest rollable drops in the game - unmistakable.
+		-- (Mythic ribbons also ride taller automatically, and Sparkle sheds
+		-- drifting shards behind the runner - trail identity you can follow
+		-- up the whole staircase.)
 		{ Id = "trail_void", Name = "Void Ribbon", Category = "Trail", Rarity = "Mythic",
 			Color = Color3.fromRGB(190, 70, 255),
 			Colors = { Color3.fromRGB(10, 5, 25), Color3.fromRGB(120, 30, 200), Color3.fromRGB(255, 70, 220) },
 			Visual = { Lifetime = 2.4, Core = Color3.fromRGB(255, 190, 255), Taper = true, LightEmission = 1,
+				Sparkle = Color3.fromRGB(255, 170, 255),
 				Light = { Color = Color3.fromRGB(200, 80, 255), Brightness = 2, Range = 13 } } },
 		{ Id = "trail_supernova", Name = "Supernova Ribbon", Category = "Trail", Rarity = "Mythic",
 			Color = Color3.fromRGB(255, 210, 80),
 			Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 110, 40), Color3.fromRGB(255, 60, 90) },
 			Visual = { Lifetime = 2.2, Core = Color3.fromRGB(255, 255, 255), Taper = true, LightEmission = 1,
+				Sparkle = Color3.fromRGB(255, 235, 160),
 				Light = { Color = Color3.fromRGB(255, 200, 90), Brightness = 2.2, Range = 14 } } },
 
 		-- =============================================================
@@ -164,46 +195,73 @@ return {
 			Visual = { Rate = 7, Size = 0.25, Speed = { 0.5, 1.2 }, Lifetime = { 2.5, 3.5 }, Rise = 0.5, LightEmission = 1,
 				Light = { Color = Color3.fromRGB(210, 255, 130), Brightness = 0.7, Range = 7 } } },
 
-		-- Legendary: dense, luminous, layered - reads across the lobby.
+		-- Legendary: dense, luminous, layered - reads across the lobby. Each
+		-- one now also owns ONE structural feature (a real halo, orbiting
+		-- arcs...) so they're recognizable by SHAPE, not just palette.
 		{ Id = "aura_halo", Name = "Halo Aura", Category = "Aura", Rarity = "Legendary",
 			Color = Color3.fromRGB(255, 220, 90),
 			Colors = { Color3.fromRGB(255, 255, 220), Color3.fromRGB(255, 200, 60) },
-			Visual = { Rate = 18, Size = 0.5, LightEmission = 1, Twinkle = true,
+			Visual = { Rate = 16, Size = 0.5, LightEmission = 1, Twinkle = true,
+				-- The name made a promise: an actual glowing ring hovering
+				-- over the head.
+				Halo = { Height = 3.3, Rate = 10, Size = 0.28, Speed = { 0.1, 0.35 }, Lifetime = { 0.9, 1.5 } },
 				Light = { Color = Color3.fromRGB(255, 220, 110), Brightness = 1.4, Range = 11 } } },
 		{ Id = "aura_storm", Name = "Stormheart Aura", Category = "Aura", Rarity = "Legendary",
 			Color = Color3.fromRGB(120, 200, 255),
 			Colors = { Color3.fromRGB(230, 245, 255), Color3.fromRGB(70, 150, 255) },
-			Visual = { Rate = 16, Size = 0.4, Speed = { 3, 6 }, Lifetime = { 0.6, 1.2 }, LightEmission = 1,
+			Visual = { Rate = 14, Size = 0.4, Speed = { 3, 6 }, Lifetime = { 0.6, 1.2 }, LightEmission = 1,
+				-- Fast white arcs whipping around the chest - orbiting
+				-- electrons, unmistakable in motion.
+				Sweep = { Period = 1.6, Height = 1, Rate = 12, Size = 0.2, Speed = { 4, 5 }, Lifetime = { 0.35, 0.5 },
+					Colors = { Color3.fromRGB(255, 255, 255) } },
 				Light = { Color = Color3.fromRGB(140, 200, 255), Brightness = 1.3, Range = 10 },
 				Extra = { { Colors = { Color3.fromRGB(255, 255, 255) }, Rate = 6, Size = 0.15, Speed = { 6, 9 }, Lifetime = { 0.3, 0.5 } } } } },
 		{ Id = "aura_bloodmoon", Name = "Bloodmoon Aura", Category = "Aura", Rarity = "Legendary",
 			Color = Color3.fromRGB(255, 60, 70),
 			Colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(120, 10, 30) },
 			Visual = { Rate = 15, Rise = -2.5, Size = 0.65, Lifetime = { 1.4, 2 },
+				-- A slow crimson orbit circling low while the veil sinks -
+				-- the moon around the eclipse.
+				Sweep = { Period = 4.5, Height = 0.2, Rate = 8, Size = 0.3, Speed = { 2.4, 3 }, Lifetime = { 0.8, 1.1 } },
 				Light = { Color = Color3.fromRGB(255, 60, 70), Brightness = 1.2, Range = 10 } } },
 		{ Id = "aura_celestial", Name = "Celestial Aura", Category = "Aura", Rarity = "Legendary",
 			Color = Color3.fromRGB(190, 220, 255),
 			Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(160, 200, 255), Color3.fromRGB(120, 140, 255) },
-			Visual = { Rate = 14, Rise = 2, Speed = { 1, 2 }, Lifetime = { 1.8, 2.6 }, Twinkle = true, LightEmission = 1,
+			Visual = { Rate = 12, Rise = 2, Speed = { 1, 2 }, Lifetime = { 1.8, 2.6 }, Twinkle = true, LightEmission = 1,
+				-- A crown of slow white stars floating overhead.
+				Halo = { Height = 3.4, Rate = 8, Size = 0.2, Speed = { 0.05, 0.3 }, Lifetime = { 1.2, 2 },
+					Colors = { Color3.fromRGB(255, 255, 255) } },
 				Light = { Color = Color3.fromRGB(190, 215, 255), Brightness = 1.2, Range = 10 } } },
 
-		-- Mythic: the showpieces.
+		-- Mythic: the showpieces. Base rates are deliberately TRIMMED here -
+		-- the particle budget moved into structure (spiral arms, coronas)
+		-- because shape reads as premium where raw density reads as noise.
 		{ Id = "aura_galaxy", Name = "Galaxy Aura", Category = "Aura", Rarity = "Mythic",
 			Color = Color3.fromRGB(170, 90, 255),
 			Colors = { Color3.fromRGB(90, 60, 255), Color3.fromRGB(200, 80, 255), Color3.fromRGB(255, 120, 220) },
-			Visual = { Rate = 20, Size = 0.55, Rise = 1, Lifetime = { 1.6, 2.4 }, LightEmission = 1, Twinkle = true,
+			Visual = { Rate = 14, Size = 0.55, Rise = 1, Lifetime = { 1.6, 2.4 }, LightEmission = 1, Twinkle = true,
+				-- The spiral arm: a rotating violet-pink jet sweeping around
+				-- the wearer. THE galaxy read.
+				Sweep = { Period = 2.8, Height = 0.6, Rate = 16, Size = 0.3, Speed = { 4.5, 5.5 }, Lifetime = { 0.9, 1.3 } },
 				Light = { Color = Color3.fromRGB(180, 100, 255), Brightness = 1.8, Range = 13 },
 				Extra = { { Colors = { Color3.fromRGB(255, 255, 255) }, Rate = 8, Size = 0.12, Speed = { 0.4, 1 }, Lifetime = { 2, 3 } } } } },
 		{ Id = "aura_phoenix", Name = "Phoenix Aura", Category = "Aura", Rarity = "Mythic",
 			Color = Color3.fromRGB(255, 130, 30),
 			Colors = { Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 140, 30), Color3.fromRGB(220, 40, 40) },
-			Visual = { Rate = 22, Size = 0.6, Rise = 5, Speed = { 2, 4 }, Lifetime = { 1, 1.6 }, LightEmission = 1,
+			Visual = { Rate = 16, Size = 0.6, Rise = 5, Speed = { 2, 4 }, Lifetime = { 1, 1.6 }, LightEmission = 1,
+				-- Wings of fire: fast golden arcs circling the shoulders
+				-- while the ember column rises.
+				Sweep = { Period = 1.8, Height = 1.4, Rate = 14, Size = 0.26, Speed = { 5, 6 }, Lifetime = { 0.5, 0.8 },
+					Colors = { Color3.fromRGB(255, 220, 110) } },
 				Light = { Color = Color3.fromRGB(255, 150, 50), Brightness = 2, Range = 14 },
 				Extra = { { Colors = { Color3.fromRGB(255, 215, 90) }, Rate = 9, Size = 0.2, Speed = { 5, 8 }, Lifetime = { 0.5, 0.9 }, Rise = 6 } } } },
 		{ Id = "aura_eclipse", Name = "Eclipse Aura", Category = "Aura", Rarity = "Mythic",
 			Color = Color3.fromRGB(255, 200, 70),
 			Colors = { Color3.fromRGB(20, 15, 30), Color3.fromRGB(255, 200, 70) },
-			Visual = { Rate = 18, Size = 0.7, Rise = 0.5, Speed = { 0.8, 1.6 }, Lifetime = { 1.8, 2.6 },
+			Visual = { Rate = 14, Size = 0.7, Rise = 0.5, Speed = { 0.8, 1.6 }, Lifetime = { 1.8, 2.6 },
+				-- The corona: a burning gold ring hanging above the dark veil.
+				Halo = { Height = 3.4, Rate = 9, Size = 0.26, Speed = { 0.1, 0.4 }, Lifetime = { 1, 1.6 },
+					Colors = { Color3.fromRGB(255, 210, 90) } },
 				Light = { Color = Color3.fromRGB(255, 200, 80), Brightness = 1.8, Range = 13 },
 				Extra = { { Colors = { Color3.fromRGB(255, 235, 160) }, Rate = 7, Size = 0.15, Speed = { 3, 5 }, Lifetime = { 0.4, 0.8 } } } } },
 
@@ -422,10 +480,13 @@ return {
 			TitleGradient = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 210, 60) } },
 		{ Id = "title_developer", Name = "🛠️ Developer", Category = "Title", Rarity = "Exclusive",
 			TitleGradient = { Color3.fromRGB(140, 255, 220), Color3.fromRGB(40, 180, 200) } },
+		-- Every Exclusive title is a gradient: flat color on the tier that
+		-- gets the full badge treatment (display font, glow, underline) read
+		-- as unfinished next to its peers.
 		{ Id = "title_playtester", Name = "🧪 Playtester", Category = "Title", Rarity = "Exclusive",
-			TitleColor = Color3.fromRGB(150, 255, 160) },
+			TitleGradient = { Color3.fromRGB(190, 255, 200), Color3.fromRGB(255, 255, 255), Color3.fromRGB(90, 220, 140) } },
 		{ Id = "title_contributor", Name = "🤝 Contributor", Category = "Title", Rarity = "Exclusive",
-			TitleColor = Color3.fromRGB(255, 190, 90) },
+			TitleGradient = { Color3.fromRGB(255, 225, 150), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 165, 70) } },
 		{ Id = "title_creator", Name = "🎬 Content Creator", Category = "Title", Rarity = "Exclusive",
 			TitleGradient = { Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 200, 90) } },
 		{ Id = "name_prism", Name = "Prism Name", Category = "NameColor", Rarity = "Exclusive",
@@ -434,12 +495,18 @@ return {
 		{ Id = "aura_crown", Name = "Crown Aura", Category = "Aura", Rarity = "Exclusive",
 			Color = Color3.fromRGB(255, 225, 110),
 			Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 215, 70) },
-			Visual = { Rate = 20, Size = 0.5, Rise = 2, LightEmission = 1, Twinkle = true,
+			Visual = { Rate = 14, Size = 0.5, Rise = 2, LightEmission = 1, Twinkle = true,
+				-- The crown itself: a dense, nearly-still cluster of white-gold
+				-- points hovering right above the head. Nothing else in the
+				-- game has this silhouette - that's the point of Exclusive.
+				Halo = { Height = 3.5, Rate = 14, Size = 0.22, Speed = { 0.05, 0.25 }, Lifetime = { 1, 1.6 },
+					Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 215, 70) } },
 				Light = { Color = Color3.fromRGB(255, 225, 120), Brightness = 2, Range = 13 } } },
 		{ Id = "trail_founder", Name = "Founder Trail", Category = "Trail", Rarity = "Exclusive",
 			Color = Color3.fromRGB(94, 255, 205),
 			Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(94, 255, 205), Color3.fromRGB(40, 160, 190) },
 			Visual = { Lifetime = 2.2, Core = Color3.fromRGB(255, 255, 255), Taper = true, LightEmission = 1,
+				Sparkle = Color3.fromRGB(190, 255, 235),
 				Light = { Color = Color3.fromRGB(94, 255, 205), Brightness = 1.8, Range = 12 } } },
 
 		-- =============================================================
@@ -452,22 +519,33 @@ return {
 		{ Id = "trail_vip", Name = "VIP Trail", Category = "Trail", Rarity = "Legendary", ExclusiveToPass = "VIP",
 			Color = Color3.fromRGB(255, 215, 0),
 			Colors = { Color3.fromRGB(255, 245, 180), Color3.fromRGB(255, 200, 20) },
-			Visual = { Lifetime = 1.6, Core = Color3.fromRGB(255, 255, 255), Taper = true, LightEmission = 1 } },
+			Visual = { Lifetime = 1.6, Core = Color3.fromRGB(255, 255, 255), Taper = true, LightEmission = 1,
+				Light = { Color = Color3.fromRGB(255, 220, 90), Brightness = 1.2, Range = 9 } } },
 		{ Id = "aura_vip", Name = "VIP Aura", Category = "Aura", Rarity = "Legendary", ExclusiveToPass = "VIP",
 			Color = Color3.fromRGB(255, 215, 0),
 			Visual = { Rate = 16, LightEmission = 1, Twinkle = true,
 				Light = { Color = Color3.fromRGB(255, 220, 90), Brightness = 1.2, Range = 10 } } },
 		{ Id = "title_vip", Name = "VIP", Category = "Title", Rarity = "Legendary", ExclusiveToPass = "VIP",
 			TitleGradient = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 210, 50) } },
+		-- Gradient like every other Legendary name (flat gold read a tier
+		-- below the free Legendary names players could roll).
 		{ Id = "name_vipgold", Name = "VIP Gold Name", Category = "NameColor", Rarity = "Legendary", ExclusiveToPass = "VIP",
-			Color = Color3.fromRGB(255, 215, 0) },
+			Color = Color3.fromRGB(255, 215, 0),
+			Gradient = { Color3.fromRGB(255, 245, 190), Color3.fromRGB(255, 205, 40), Color3.fromRGB(255, 165, 20) } },
 
 		-- Rainbow Cosmetic Pack (the "SpecialEffects" gamepass): Mythic
 		-- rarity, but ONLY obtainable through the pass - deliberately absent
 		-- from every Lucky Roll pool. Rainbow = true renders the full
 		-- spectrum in every category with zero per-effect code.
-		{ Id = "trail_rainbow", Name = "Rainbow Trail", Category = "Trail", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
-		{ Id = "aura_rainbow", Name = "Rainbow Aura", Category = "Aura", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
+		{ Id = "trail_rainbow", Name = "Rainbow Trail", Category = "Trail", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects",
+			Visual = { Lifetime = 1.8, Taper = true, LightEmission = 1, Sparkle = true } },
+		-- Paid Mythic aura: it used to run on bare defaults (Rate 10, no
+		-- light) and read WEAKER than free Epics - now it carries the full
+		-- Mythic kit including a rainbow spiral arm.
+		{ Id = "aura_rainbow", Name = "Rainbow Aura", Category = "Aura", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects",
+			Visual = { Rate = 14, Size = 0.5, Rise = 1.2, Lifetime = { 1.4, 2 }, LightEmission = 1, Twinkle = true,
+				Sweep = { Period = 2.2, Height = 0.8, Rate = 16, Size = 0.28, Speed = { 4.5, 5.5 }, Lifetime = { 0.8, 1.1 } },
+				Light = { Color = Color3.fromRGB(255, 235, 255), Brightness = 1.6, Range = 12 } } },
 		{ Id = "jump_rainbow", Name = "Rainbow Jump", Category = "JumpEffect", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
 		{ Id = "respawn_rainbow", Name = "Rainbow Respawn", Category = "RespawnEffect", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },
 		{ Id = "victory_rainbow", Name = "Rainbow Burst", Category = "VictoryEffect", Rarity = "Mythic", Rainbow = true, ExclusiveToPass = "SpecialEffects" },

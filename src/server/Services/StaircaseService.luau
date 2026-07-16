@@ -423,7 +423,7 @@ local function decorateFinish(container: Folder, platformCFrame: CFrame, platfor
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.new(1, 0, 1, 0)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBold -- the game-wide font (Theme.Fonts; server modules can't require the client Theme)
 	label.TextScaled = true
 	label.TextColor3 = Color3.fromRGB(255, 200, 40)
 	label.TextStrokeColor3 = Color3.fromRGB(16, 16, 22)

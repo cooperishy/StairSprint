@@ -495,15 +495,40 @@ handlers.SpikeTraps = {
 	end,
 }
 
--- Darkness: a real blackout. Ambient is the key - Brightness alone only
--- dims direct sunlight, and the old version stayed readable because ambient
--- light kept filling everything in. ScreenGuis ignore Lighting entirely,
--- and every world-space plate (nameplates, END marker) sets LightInfluence
--- 0, so the UI stays legible while the world goes black.
+-- Darkness: a real blackout down to ~3 visible steps. Two things have to be
+-- true for that:
+--   1. Ambient light is the key - Brightness alone only dims direct
+--      sunlight, and ambient/OutdoorAmbient fill kept the old version
+--      readable. All three bottom out together.
+--   2. Classic fog (FogStart/FogEnd) is silently IGNORED while an
+--      Atmosphere instance lives in Lighting - and this game ships one, so
+--      the old fog values never rendered at all. The scene Atmosphere is
+--      unparented for the event and the SAME instance is reparented on
+--      Stop: nothing is created or destroyed, so repeated Darkness events
+--      can't stack, leak, or permanently alter the map's lighting.
+-- Both captures are nil-guarded, so a double-Start (ChaosMode overlap, or
+-- the race-end force-stop after a normal Stop) can never capture the
+-- darkened state as "normal". ScreenGuis ignore Lighting entirely, and
+-- every world-space plate (nameplates, END marker) sets LightInfluence 0,
+-- so the UI stays legible while the world goes black.
+local darknessAtmosphere: Atmosphere? = nil
+local darknessOriginalOutdoorAmbient: Color3? = nil
+
 handlers.Darkness = {
 	Start = function()
+		if not darknessAtmosphere then
+			local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+			if atmosphere then
+				darknessAtmosphere = atmosphere
+				atmosphere.Parent = nil
+			end
+		end
+		if not darknessOriginalOutdoorAmbient then
+			darknessOriginalOutdoorAmbient = Lighting.OutdoorAmbient
+		end
 		Lighting.Brightness = RNGEventConfig.DARKNESS_BRIGHTNESS
 		Lighting.Ambient = RNGEventConfig.DARKNESS_AMBIENT
+		Lighting.OutdoorAmbient = RNGEventConfig.DARKNESS_OUTDOOR_AMBIENT
 		Lighting.FogColor = RNGEventConfig.FOG_COLOR
 		Lighting.FogStart = RNGEventConfig.FOG_START
 		Lighting.FogEnd = RNGEventConfig.FOG_END
@@ -513,7 +538,15 @@ handlers.Darkness = {
 		Lighting.Ambient = RNGEventConfig.NORMAL_AMBIENT
 		Lighting.FogStart = RNGEventConfig.NORMAL_FOG_START
 		Lighting.FogEnd = RNGEventConfig.NORMAL_FOG_END
-		Lighting.FogColor = RNGEventConfig.NORMAL_FOG_COLOR -- was never restored
+		Lighting.FogColor = RNGEventConfig.NORMAL_FOG_COLOR
+		if darknessOriginalOutdoorAmbient then
+			Lighting.OutdoorAmbient = darknessOriginalOutdoorAmbient
+			darknessOriginalOutdoorAmbient = nil
+		end
+		if darknessAtmosphere then
+			darknessAtmosphere.Parent = Lighting
+			darknessAtmosphere = nil
+		end
 	end,
 }
 
@@ -996,6 +1029,13 @@ handlers.RandomObstacles = {
 -- unjumpable going up - so Stop() must be able to restore the course.
 local explodingStairsEntries: { { part: BasePart, originalColor: Color3 } } = {}
 local explodingPulseThreads: { thread } = {}
+-- Last time each humanoid took blast damage, shared across every explosion
+-- in the event. Explosion.Hit fires once per PART it touches (a character is
+-- ~16 parts), so an unguarded TakeDamage stacked ~16x into an instant kill
+-- from full health; neighboring steps can also detonate the same tick. The
+-- cooldown collapses all of that into one hit. Reset in Start/Stop so dead
+-- humanoids aren't held across rounds.
+local explodingDamagedAt: { [Humanoid]: number } = {}
 
 handlers.ExplodingStairs = {
 	Start = function()
@@ -1005,6 +1045,7 @@ handlers.ExplodingStairs = {
 		end
 		explodingStairsEntries = {}
 		explodingPulseThreads = {}
+		explodingDamagedAt = {}
 
 		for _, step in ipairs(pickRandomDistinct(getStepsNearPlayers(), RNGEventConfig.EXPLODING_STAIRS_COUNT)) do
 			local originalColor = step.Color
@@ -1093,9 +1134,21 @@ handlers.ExplodingStairs = {
 				explosion.Hit:Connect(function(hitPart)
 					local character = hitPart:FindFirstAncestorOfClass("Model")
 					local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-					if humanoid then
-						humanoid:TakeDamage(RNGEventConfig.EXPLODING_STAIRS_DAMAGE)
+					if not humanoid or humanoid.Health <= 0 then
+						return
 					end
+					-- One hit per player per cooldown window, no matter how
+					-- many body parts this blast (or a simultaneous neighbor)
+					-- touches - see explodingDamagedAt above.
+					local now = os.clock()
+					local lastHit = explodingDamagedAt[humanoid]
+					if lastHit and now - lastHit < RNGEventConfig.EXPLODING_STAIRS_DAMAGE_COOLDOWN_SECONDS then
+						return
+					end
+					explodingDamagedAt[humanoid] = now
+					-- Half of MAX health, whatever that currently is - never
+					-- flat, never lethal on its own from full health.
+					humanoid:TakeDamage(humanoid.MaxHealth * RNGEventConfig.EXPLODING_STAIRS_DAMAGE_FRACTION)
 				end)
 				explosion.Parent = Workspace
 			end)
@@ -1114,6 +1167,7 @@ handlers.ExplodingStairs = {
 			end
 		end
 		explodingStairsEntries = {}
+		explodingDamagedAt = {}
 	end,
 }
 
@@ -2179,10 +2233,6 @@ local function onRaceEnded()
 	-- own effect, not skip every revert after it in the list (which used to
 	-- leave players with event debris and stuck movement modifiers).
 	Workspace.Gravity = RNGEventConfig.NORMAL_GRAVITY
-	Lighting.Brightness = RNGEventConfig.NORMAL_BRIGHTNESS
-	Lighting.Ambient = RNGEventConfig.NORMAL_AMBIENT
-	Lighting.FogStart = RNGEventConfig.NORMAL_FOG_START
-	Lighting.FogEnd = RNGEventConfig.NORMAL_FOG_END
 	local function safeStop(name: string, ...)
 		local ok, err = pcall(handlers[name].Stop, ...)
 		if not ok then
@@ -2190,6 +2240,11 @@ local function onRaceEnded()
 		end
 	end
 	safeStop("ChaosMode", RoundService.GetActivePlayers()) -- clears its sub-event list; the individual Stops below are safe to repeat
+	-- Lighting is restored through Darkness.Stop (NOT inline property sets):
+	-- it's the only revert that knows to reparent the scene Atmosphere and
+	-- restore the captured OutdoorAmbient/FogColor - the old inline restore
+	-- missed those.
+	safeStop("Darkness")
 	safeStop("Wind")
 	safeStop("IceStairs")
 	safeStop("FakeStairs")

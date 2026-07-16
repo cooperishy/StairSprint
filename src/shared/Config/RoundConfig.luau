@@ -4,9 +4,12 @@ return {
 	LOBBY_COUNTDOWN_SECONDS = 30,
 	RACE_COUNTDOWN_SECONDS = 3, -- "3, 2, 1, GO!"
 	-- The visible round timer. A winner ends the round immediately, so this
-	-- only caps winnerless rounds; exactly 4 minutes - the ~2-3 minute
-	-- staircase (20% shorter since the Phase 2 resize) plus headroom.
-	MAX_RACE_DURATION_SECONDS = 240,
+	-- only caps winnerless rounds; exactly 5 minutes - the ~2-3 minute
+	-- staircase (20% shorter since the Phase 2 resize) plus generous
+	-- headroom. This is the ONLY round timer: RoundService runs it and
+	-- broadcasts it as `durationSeconds` in the Racing status, which is what
+	-- the client HUD counts down and MusicController schedules from.
+	MAX_RACE_DURATION_SECONDS = 300,
 	END_ROUND_DELAY_SECONDS = 8, -- time players see the result before returning to the lobby; sized for the client winner ceremony (camera pan + cheer + card)
 	MIN_PLAYERS_TO_START = 1, -- 1 so Play Solo testing works; raise once testing with multiple players
 

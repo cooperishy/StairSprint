@@ -30,8 +30,8 @@ return {
 		{ Name = "VIP", PurchaseType = "GamePass", PurchaseId = 1906272842, ImageId = 120245797613893 }, -- = GamepassConfig "VIP"
 		{ Name = "Jump Stick", PurchaseType = "GamePass", PurchaseId = 1907940819, ImageId = 124289229328625 }, -- = GamepassConfig "JumpCoil"
 		{ Name = "Speed Stick", PurchaseType = "GamePass", PurchaseId = 1906116824, ImageId = 79796607205467 }, -- = GamepassConfig "SpeedCoil"
-		{ Name = "Rainbow Slap Stick", PurchaseType = "GamePass", PurchaseId = 1910470792, ImageId = 73044232382401 }, -- billboard-only (no GamepassConfig entry yet - no in-game effect wired)
-		{ Name = "Gold Slap Stick", PurchaseType = "GamePass", PurchaseId = 1912228682, ImageId = 70916531919716 }, -- billboard-only (no GamepassConfig entry yet - no in-game effect wired)
+		{ Name = "Rainbow Slap Stick", PurchaseType = "GamePass", PurchaseId = 1910470792, ImageId = 73044232382401 }, -- = GamepassConfig "RainbowSlapHand" (grants ShopConfig's slap_rainbow)
+		{ Name = "Gold Slap Stick", PurchaseType = "GamePass", PurchaseId = 1912228682, ImageId = 70916531919716 }, -- = GamepassConfig "GoldSlapHand" (grants ShopConfig's slap_gold)
 		{ Name = "5-Minute Speed Boost", PurchaseType = "DeveloperProduct", PurchaseId = 3609032955, ImageId = 136021740427762 }, -- = DeveloperProductConfig "speed_boost_temp"
 	},
 }

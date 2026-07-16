@@ -41,7 +41,7 @@ local CosmeticCategories = require(script.Parent:WaitForChild("CosmeticCategorie
 
 local LuckyRollHud = {}
 
-local ACCENT = Theme.Colors.Accent -- gold: the acquisition menu keeps the old shop's identity
+local ACCENT = Theme.Colors.AccentFill -- fuchsia: gold FILLS are banned (unreadable dark-on-gold + "no yellow backgrounds" request); gold survives only as text highlights
 
 -- Reel geometry
 local CARD_WIDTH = 106
@@ -143,7 +143,7 @@ end
 
 local ROLL_CARD_COLORS: { [string]: Color3 } = {
 	Basic = Theme.Colors.AccentBlue,
-	Lucky = Theme.Colors.Accent,
+	Lucky = Theme.Colors.AccentFill,
 	Premium = Theme.Colors.Success,
 }
 
@@ -239,7 +239,7 @@ local function buildRollCard(parent: Instance, order: number, rollType): Frame
 	button.TextSize = 14
 	button.Text = "ROLL"
 	button.Parent = card
-	Theme.StyleActionButton(button, accent, if rollType.Id == "Lucky" then Theme.Colors.TextOnAccent else nil)
+	Theme.StyleActionButton(button, accent) -- white text on every roll button (no bright fills left that need the dark treatment)
 	button.MouseButton1Click:Connect(function()
 		if not rolling then
 			onRoll(rollType.Id, currentCategory)

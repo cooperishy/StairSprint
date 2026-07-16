@@ -89,21 +89,35 @@ return {
 	ICE_FRICTION_WEIGHT = 100,
 	ICE_COLOR = Color3.fromRGB(180, 225, 255), -- pale blue tint while frozen
 
-	NORMAL_BRIGHTNESS = 2,
-	-- Darkness is now a real blackout: brightness AND ambient bottom out
-	-- (ambient was what kept the old version readable), plus tight fog.
-	-- World-space UI stays legible because every nameplate/marker sets
-	-- LightInfluence 0; ScreenGuis are unaffected by Lighting entirely.
+	NORMAL_BRIGHTNESS = 2.2, -- matches Lighting.Brightness in default.project.json (was 2 - post-event light was subtly wrong)
+	-- Darkness is a real blackout: brightness, ambient AND OutdoorAmbient
+	-- bottom out (ambient fill was what kept the old version readable), plus
+	-- a hard camera-relative fog wall (below). World-space UI stays legible
+	-- because every nameplate/marker sets LightInfluence 0; ScreenGuis are
+	-- unaffected by Lighting entirely.
 	DARKNESS_BRIGHTNESS = 0.05,
 	NORMAL_AMBIENT = Color3.fromRGB(59, 59, 69), -- matches Lighting.Ambient in default.project.json
-	DARKNESS_AMBIENT = Color3.fromRGB(8, 8, 12),
+	DARKNESS_AMBIENT = Color3.fromRGB(6, 6, 10),
+	-- OutdoorAmbient fills everything under open sky (the whole staircase),
+	-- so it must bottom out too. Its normal value isn't declared in
+	-- default.project.json - the handler captures it at Start and restores
+	-- the captured value at Stop, so there's no NORMAL_ constant to drift.
+	DARKNESS_OUTDOOR_AMBIENT = Color3.fromRGB(8, 8, 14),
 
 	NORMAL_FOG_START = 0,
 	NORMAL_FOG_END = 100000, -- Roblox's effective "no fog" default
 	NORMAL_FOG_COLOR = Color3.fromRGB(192, 192, 192), -- Roblox's default FogColor
-	FOG_START = 6,
-	FOG_END = 45,
-	FOG_COLOR = Color3.fromRGB(15, 15, 22),
+	-- Classic fog only renders while NO Atmosphere instance lives in
+	-- Lighting - this game ships one (default.project.json), which is why
+	-- the old values changed nothing. The Darkness handler unparents the
+	-- scene Atmosphere for the duration and reparents the same instance
+	-- after. Fog distances are CAMERA-relative: the default third-person
+	-- camera floats ~11 studs behind the character, and one step is ~5-7
+	-- studs of travel (STEP_DEPTH 3 + a 1-2.4 gap + 2 rise), so "you can
+	-- only see about three steps ahead" = full fog at ~11 + ~17 = ~28 studs.
+	FOG_START = 8, -- just past camera-to-character: your own character stays crisp
+	FOG_END = 28, -- ~3 steps beyond the character, then a black wall
+	FOG_COLOR = Color3.fromRGB(8, 8, 14),
 
 	-- Wind blows in strong gusts with lulls between, each gust in a fresh
 	-- random horizontal direction. A constant force was mostly cancelled by
@@ -153,13 +167,18 @@ return {
 	BLADE_DAMAGE_COOLDOWN_SECONDS = 0.8,
 
 	-- Exploding Stairs: a handful of steps pulse a warning, then explode
-	-- (damage + the step vanishes until the event ends). Lethality tuned
-	-- DOWN for Phase 2 (20 dmg r10 -> 12 dmg r8); the spectacle got bigger
-	-- instead (pulse telegraph + shockwave ring).
+	-- (damage + the step vanishes until the event ends).
 	EXPLODING_STAIRS_COUNT = 6,
 	EXPLODING_STAIRS_WARNING_SECONDS = 2,
 	EXPLODING_STAIRS_BLAST_RADIUS = 8,
-	EXPLODING_STAIRS_DAMAGE = 12,
+	-- Damage is a FRACTION of the victim's Humanoid.MaxHealth - never a flat
+	-- number, so 100-HP and 200-HP players both lose exactly half, and a
+	-- full-health player can never be one-shot. The cooldown collapses
+	-- Explosion.Hit's per-PART firing (a character is ~16 parts - unguarded,
+	-- the old flat damage stacked ~16x into an instant kill) plus any
+	-- simultaneous neighboring blasts into ONE hit per player.
+	EXPLODING_STAIRS_DAMAGE_FRACTION = 0.5,
+	EXPLODING_STAIRS_DAMAGE_COOLDOWN_SECONDS = 0.5,
 
 	-- Giant Rolling Objects: spawned a few steps AHEAD of the lead racer so
 	-- they tumble down through the whole pack. Faster cadence than v1 - the

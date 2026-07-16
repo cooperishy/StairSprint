@@ -22,7 +22,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 
 local GlobalEventHud = {}
 
-local ACCENT = Theme.Colors.Accent -- gold, like everything reward-flavored
+local ACCENT = Theme.Colors.AccentFill -- reward identity (was gold; yellow fills are banned)
 
 local screenGui: ScreenGui
 local panel: Frame

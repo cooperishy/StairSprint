@@ -25,7 +25,7 @@ local AnnounceBanner = {}
 local SHOW_SECONDS = 6
 
 local KIND_STYLES: { [string]: { Icon: string, Accent: Color3 } } = {
-	announce = { Icon = "📢", Accent = Theme.Colors.Accent },
+	announce = { Icon = "📢", Accent = Theme.Colors.AccentFill }, -- was gold; yellow fills are banned
 	event = { Icon = "✨", Accent = Theme.Colors.Success },
 }
 

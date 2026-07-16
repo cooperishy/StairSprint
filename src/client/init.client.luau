@@ -22,6 +22,7 @@ local controllers = {
 	{ Name = "RaceProgressController", Module = require(Controllers:WaitForChild("RaceProgressController")) },
 	{ Name = "SlapHandController", Module = require(Controllers:WaitForChild("SlapHandController")) },
 	{ Name = "RobuxShopController", Module = require(Controllers:WaitForChild("RobuxShopController")) },
+	{ Name = "GamepassBillboardController", Module = require(Controllers:WaitForChild("GamepassBillboardController")) },
 	-- MusicController before SettingsController: settings push into it on Init.
 	{ Name = "MusicController", Module = require(Controllers:WaitForChild("MusicController")) },
 	{ Name = "SettingsController", Module = require(Controllers:WaitForChild("SettingsController")) },

@@ -106,7 +106,7 @@ local function actionButton(parent: Instance, label: string, color: Color3, onCl
 	button.TextSize = 14
 	button.Text = label
 	button.Parent = parent
-	Theme.StyleActionButton(button, color, if color == Theme.Colors.Accent then Theme.Colors.TextOnAccent else nil)
+	Theme.StyleActionButton(button, color) -- white text everywhere: no gold fills remain (yellow backgrounds are banned)
 	button.MouseButton1Click:Connect(onClick)
 	return button
 end
@@ -234,7 +234,7 @@ local function buildRoundPage(page: Frame)
 		{ "⏭  SKIP COUNTDOWN", "SkipCountdown", Theme.Colors.AccentBlue },
 		{ "⏹  END ROUND", "EndRound", ACCENT },
 		{ "🔄  RESTART ROUND", "RestartRound", Theme.Colors.AccentBlue },
-		{ "🏆  FORCE MY WIN", "ForceWinner", Theme.Colors.Accent },
+		{ "🏆  FORCE MY WIN", "ForceWinner", Theme.Colors.AccentFill },
 		{ "🏠  RETURN ALL TO LOBBY", "ReturnLobby", Color3.fromRGB(126, 136, 165) },
 	}
 	for i, def in ipairs(buttons) do
@@ -264,9 +264,9 @@ local function setEventRowState(id: string, enabled: boolean, queued: boolean)
 	entry.Toggle.BackgroundColor3 = if enabled then Theme.Colors.Success else Color3.fromRGB(126, 136, 165)
 	entry.Toggle:SetAttribute("ThemeHoverBaseColor", entry.Toggle.BackgroundColor3)
 	entry.Queue.Text = if queued then "QUEUED ✓" else "QUEUE"
-	entry.Queue.BackgroundColor3 = if queued then Theme.Colors.Accent else Theme.Colors.PanelBackgroundLight
+	entry.Queue.BackgroundColor3 = if queued then Theme.Colors.AccentFill else Theme.Colors.PanelBackgroundLight
 	entry.Queue:SetAttribute("ThemeHoverBaseColor", entry.Queue.BackgroundColor3)
-	entry.Queue.TextColor3 = if queued then Theme.Colors.TextOnAccent else Theme.Colors.Text
+	entry.Queue.TextColor3 = Theme.Colors.Text
 end
 
 local function refreshEventStates()
@@ -547,7 +547,7 @@ local function buildPlayersPage(page: Frame)
 	giveCoins.TextSize = 13
 	giveCoins.Text = "💰 GIVE"
 	giveCoins.Parent = right
-	Theme.StyleActionButton(giveCoins, Theme.Colors.Accent, Theme.Colors.TextOnAccent)
+	Theme.StyleActionButton(giveCoins, Theme.Colors.AccentFill)
 	giveCoins.MouseButton1Click:Connect(function()
 		invokeOnTarget("GiveCoins", { amount = tonumber(amountBox.Text) })
 	end)
@@ -558,7 +558,7 @@ local function buildPlayersPage(page: Frame)
 	setCoins.TextSize = 13
 	setCoins.Text = "💰 SET"
 	setCoins.Parent = right
-	Theme.StyleActionButton(setCoins, Theme.Colors.Accent, Theme.Colors.TextOnAccent)
+	Theme.StyleActionButton(setCoins, Theme.Colors.AccentFill)
 	setCoins.MouseButton1Click:Connect(function()
 		invokeOnTarget("SetCoins", { amount = tonumber(amountBox.Text) })
 	end)
@@ -885,7 +885,7 @@ local function buildCosmeticsPage(page: Frame)
 		button.TextSize = 11
 		button.Text = label
 		button.Parent = bulkRow
-		Theme.StyleActionButton(button, color, if color == ACCENT or color == Theme.Colors.Accent then Theme.Colors.TextOnAccent else nil)
+		Theme.StyleActionButton(button, color) -- white text everywhere: no gold fills remain (yellow backgrounds are banned)
 		button.MouseButton1Click:Connect(onClick)
 		return button
 	end
@@ -912,7 +912,7 @@ local function buildCosmeticsPage(page: Frame)
 		end)
 	end)
 
-	bulkButton(3, "🎁 GRANT ALL", Theme.Colors.Accent, function()
+	bulkButton(3, "🎁 GRANT ALL", Theme.Colors.AccentFill, function()
 		if not selectedUserId then
 			invokeOnTarget("GiveAllCosmetics")
 			return
@@ -976,7 +976,7 @@ local function buildTestingPage(page: Frame)
 	end)
 	godButton.LayoutOrder = 1
 
-	actionButton(grid, "💰 INFINITE COINS", Theme.Colors.Accent, function()
+	actionButton(grid, "💰 INFINITE COINS", Theme.Colors.AccentFill, function()
 		invoke("InfiniteCoins")
 	end).LayoutOrder = 2
 
@@ -1028,7 +1028,7 @@ local function buildGlobalPage(page: Frame)
 	sendButton.TextSize = 16
 	sendButton.Text = "📢 SEND TO ALL SERVERS"
 	sendButton.Parent = page
-	Theme.StyleActionButton(sendButton, Theme.Colors.Accent, Theme.Colors.TextOnAccent)
+	Theme.StyleActionButton(sendButton, Theme.Colors.AccentFill)
 	sendButton.MouseButton1Click:Connect(function()
 		local text = announceBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
 		if #text == 0 then
@@ -1060,7 +1060,7 @@ local function buildGlobalPage(page: Frame)
 	layout.Parent = grid
 
 	local events = {
-		{ "💰 DOUBLE COINS (15 MIN)", "DoubleCoins", Theme.Colors.Accent },
+		{ "💰 DOUBLE COINS (15 MIN)", "DoubleCoins", Theme.Colors.AccentFill },
 		{ "🌈 RAINBOW ROUND", "RainbowRound", Color3.fromRGB(178, 122, 255) },
 		{ "🎉 BONUS EVENT", "BonusEvent", Theme.Colors.Success },
 		{ "⭐ ADMIN EVENT", "AdminEvent", Theme.Colors.AccentBlue },

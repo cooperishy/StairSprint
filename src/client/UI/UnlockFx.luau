@@ -127,7 +127,10 @@ function UnlockFx.Show(options: {
 		currentRayTween = nil
 	end
 
-	local accent = options.Accent or Theme.Colors.Accent
+	-- Default accent is the fill color, not gold: the accent paints the icon
+	-- chip / action button / top strip (fills), and yellow fills are banned.
+	-- Callers that pass rarity colors (roll reveals) still get those.
+	local accent = options.Accent or Theme.Colors.AccentFill
 	local hasAction = options.ActionLabel ~= nil and options.OnAction ~= nil
 	local cardHeight = if hasAction then 332 else 272
 

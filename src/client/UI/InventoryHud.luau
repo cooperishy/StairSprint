@@ -304,10 +304,11 @@ function InventoryHud.UpdateItemState(itemId: string, state: RowState, buttonTex
 			button.Font = Theme.Fonts.Body
 		elseif state == "Buy" then
 			button.Text = buttonText or "BUY"
-			-- Gold price chip, dark-on-gold text (the game-wide accent rule).
-			button.BackgroundColor3 = Theme.Colors.Accent
-			button.TextColor3 = Theme.Colors.TextOnAccent
-			button.Font = Theme.Fonts.BodyOnAccent
+			-- Fuchsia price chip, white text (gold fills are banned - the
+			-- old dark-on-gold chip was the unreadable case).
+			button.BackgroundColor3 = Theme.Colors.AccentFill
+			button.TextColor3 = Color3.new(1, 1, 1)
+			button.Font = Theme.Fonts.Body
 		else
 			button.Text = "EQUIP"
 			button.BackgroundColor3 = Theme.Colors.AccentBlue
@@ -327,7 +328,7 @@ function InventoryHud.UpdateItemState(itemId: string, state: RowState, buttonTex
 	refreshVisibility()
 end
 
--- Pulsing gold "NEW!" chip on a just-unlocked item's row, so a fresh
+-- Pulsing "NEW!" chip on a just-unlocked item's row, so a fresh
 -- purchase (or gamepass grant) is unmissable the next time the inventory
 -- opens. Cleared by equipping the item (UpdateItemState) or ClearNew.
 function InventoryHud.MarkNew(itemId: string)
@@ -341,7 +342,7 @@ function InventoryHud.MarkNew(itemId: string)
 	chip.AnchorPoint = Vector2.new(1, 0.5)
 	chip.Position = UDim2.new(1, -132, 0.5, 0) -- just left of the action button
 	chip.Size = UDim2.new(0, 52, 0, 22)
-	chip.BackgroundColor3 = Theme.Colors.Accent
+	chip.BackgroundColor3 = Theme.Colors.AccentFill
 	chip.BorderSizePixel = 0
 	chip.Parent = row
 
@@ -352,9 +353,9 @@ function InventoryHud.MarkNew(itemId: string)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.new(1, 0, 1, 0)
 	label.BackgroundTransparency = 1
-	label.Font = Theme.Fonts.Body -- display font is titles/numbers >=18px only
+	label.Font = Theme.Fonts.Body
 	label.TextSize = 13
-	label.TextColor3 = Theme.Colors.TextOnAccent
+	label.TextColor3 = Color3.new(1, 1, 1)
 	label.Text = "NEW!"
 	label.Parent = chip
 

@@ -45,9 +45,12 @@ local buyButton: TextButton
 local pips: { Frame } = {}
 local transitioning = false
 
+-- Arrow glyphs are plain "<" / ">": guaranteed in every Roblox font. The
+-- prettier ◀/▶ triangles are dingbats missing from the engine's fonts on
+-- some clients - the same box-glyph trap Theme's header × already documents.
 local function buildArrow(parent: Instance, glyph: string, anchorX: number, offsetX: number): TextButton
 	local arrow = Instance.new("TextButton")
-	arrow.Name = glyph == "◀" and "ArrowLeft" or "ArrowRight"
+	arrow.Name = glyph == "<" and "ArrowLeft" or "ArrowRight"
 	arrow.AnchorPoint = Vector2.new(anchorX, 0.5)
 	arrow.Position = UDim2.new(anchorX, offsetX, 0.5, HEADER_HEIGHT / 2 - 14)
 	arrow.Size = UDim2.new(0, 76, 0, 170)
@@ -91,12 +94,12 @@ local function build(part: BasePart, handlers: { OnCycle: (number) -> (), OnBuy:
 	underline.AnchorPoint = Vector2.new(0.5, 0)
 	underline.Position = UDim2.new(0.5, 0, 0, HEADER_HEIGHT)
 	underline.Size = UDim2.new(0.55, 0, 0, 3)
-	underline.BackgroundColor3 = Theme.Colors.Accent
+	underline.BackgroundColor3 = Theme.Colors.AccentFill -- was gold: yellow fills are banned (gold survives as text only)
 	underline.BorderSizePixel = 0
 	underline.Parent = panel
 
-	local arrowLeft = buildArrow(panel, "◀", 0, 14)
-	local arrowRight = buildArrow(panel, "▶", 1, -14)
+	local arrowLeft = buildArrow(panel, "<", 0, 14)
+	local arrowRight = buildArrow(panel, ">", 1, -14)
 
 	-- Everything that changes per item lives in one CanvasGroup so the
 	-- cycle transition is a single fade+slide.
@@ -260,7 +263,7 @@ local function applyView(view: View)
 	end
 	for i, pip in ipairs(pips) do
 		local selected = i == view.Index
-		pip.BackgroundColor3 = if selected then Theme.Colors.Accent else Theme.Colors.TextMuted
+		pip.BackgroundColor3 = if selected then Theme.Colors.AccentFill else Theme.Colors.TextMuted
 		pip.BackgroundTransparency = if selected then 0 else 0.5
 	end
 end
